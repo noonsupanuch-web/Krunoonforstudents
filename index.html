@@ -1,0 +1,3238 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>สมุดเก็บคะแนน ครูนุ่น</title>
+  <!-- Dynamic Favicon -->
+  <link id="app-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎀</text></svg>">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Mali & Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            cute: ['Mali', 'Prompt', 'sans-serif'],
+          },
+          colors: {
+            pastel: {
+              pink: '#FFE4EC',
+              rose: '#FF85A2',
+              roseDark: '#E85D82',
+              cream: '#FFF9F5',
+              peach: '#FFEAD7',
+              mint: '#DFF7EC',
+              sky: '#E0F2FE',
+              lavender: '#EFE7FF',
+              brown: '#5A4248'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FFF7FA;
+      background-image: radial-gradient(#FFD6E4 1.2px, transparent 1.2px), radial-gradient(#FFE6C7 1.2px, #FFF7FA 1.2px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+      color: #5A4248;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom Scrollbar for cute theme */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FFF0F5;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #FFB6C9;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #FF85A2;
+    }
+
+    /* Remove number input arrows */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    .cute-shadow {
+      box-shadow: 0 8px 24px -6px rgba(255, 133, 162, 0.18), 0 2px 6px -1px rgba(90, 66, 72, 0.04);
+    }
+
+    .modal-backdrop {
+      backdrop-filter: blur(4px);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans">
+
+  <!-- ==================== 1. LOGIN SCREEN ==================== -->
+  <section id="view-login" class="min-h-screen flex items-center justify-center p-4 py-8">
+    <div class="w-full max-w-md bg-white/95 rounded-[2rem] p-6 sm:p-8 cute-shadow border-2 border-pink-100">
+      <!-- App Icon & Title -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div id="login-app-icon" class="w-20 h-20 rounded-3xl bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center text-4xl shadow-md border-4 border-pink-50 overflow-hidden mb-3 animate-float">
+          🎀
+        </div>
+        <h1 id="login-app-title" class="font-cute font-bold text-2xl text-rose-600">สมุดเก็บคะแนน ครูนุ่น</h1>
+        <p id="login-app-subtitle" class="text-xs sm:text-sm text-pink-400 mt-1">ระบบเก็บคะแนนและตัดเกรดสุดน่ารัก ✨</p>
+      </div>
+
+      <!-- Unified Login Form (Admin & Student) -->
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label id="login-user-label" class="block text-xs font-semibold text-gray-600 mb-1.5">รหัสนักเรียน</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-pink-400">🪪</span>
+            <input type="text" id="login-username" required autocomplete="username" placeholder="รหัสนักเรียน" class="w-full pl-10 pr-4 py-3 rounded-2xl bg-pink-50/40 border border-pink-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-300 text-sm">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">รหัสผ่าน (Password)</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-pink-400">🔑</span>
+            <input type="password" id="login-password" required autocomplete="current-password" placeholder="กรอกรหัสผ่าน" class="w-full pl-10 pr-11 py-3 rounded-2xl bg-pink-50/40 border border-pink-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-300 text-sm">
+            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-rose-500 p-1 text-sm" title="แสดง/ซ่อนรหัสผ่าน">
+              👁️
+            </button>
+          </div>
+        </div>
+
+        <p id="login-error" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center font-medium"></p>
+
+        <button type="submit" id="btn-login-submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-400 to-pink-500 hover:from-rose-500 hover:to-pink-600 text-white font-cute font-bold text-base shadow-md transition active:scale-95 disabled:opacity-60">
+          เข้าสู่ระบบ ✨
+        </button>
+      </form>
+
+      <!-- Cloud Connection Status Footer -->
+      <div class="mt-5 pt-4 border-t border-pink-100 flex items-center justify-between gap-2 text-[11px]">
+        <span id="login-cloud-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 font-medium">
+          💾 โหมดบันทึกในเครื่อง
+        </span>
+        <button type="button" id="btn-login-cloud-setup" onclick="openModal('modal-cloud')" class="text-rose-500 hover:text-rose-600 font-semibold underline">
+          ☁️ เชื่อมต่อ Google Sheets
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. ADMIN VIEW (ครูนุ่น) ==================== -->
+  <div id="view-admin" class="hidden pb-16">
+    <!-- HEADER -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-pink-100 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+
+        <!-- Brand & Uploadable App Icon -->
+        <div class="flex items-center gap-3">
+          <div class="relative group cursor-pointer" onclick="openModal('modal-profile')" title="คลิกเพื่อเปลี่ยนรูปไอคอนแอพ">
+            <div id="header-app-icon" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center text-2xl sm:text-3xl shadow-md border-2 border-white overflow-hidden transition-transform group-hover:scale-105">
+              🎀
+            </div>
+            <span class="absolute -bottom-1 -right-1 bg-white text-rose-500 rounded-full p-1 shadow border border-pink-100 text-[10px] leading-none">
+              📷
+            </span>
+          </div>
+          <div class="cursor-pointer group" onclick="openModal('modal-profile')" title="คลิกเพื่อแก้ไขชื่อแอพและข้อความ">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 id="header-app-title" class="font-cute font-bold text-lg sm:text-xl text-rose-600 leading-tight group-hover:text-rose-500 transition">
+                สมุดเก็บคะแนน ครูนุ่น
+              </h1>
+              <span class="text-xs opacity-60 group-hover:opacity-100 transition">✏️</span>
+              <span class="text-[10px] sm:text-xs bg-rose-100 text-rose-600 px-2 py-0.5 rounded-full font-semibold">แอดมิน</span>
+            </div>
+            <p id="header-app-subtitle" class="text-xs sm:text-sm text-pink-400 font-medium group-hover:text-rose-400 transition">ระบบเก็บคะแนนและตัดเกรดสุดน่ารัก ✨</p>
+          </div>
+        </div>
+
+        <!-- Quick Action Buttons -->
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <button onclick="openModal('modal-cloud')" id="admin-cloud-btn" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-medium border border-emerald-200 transition active:scale-95" title="สถานะการเชื่อมต่อ Google Sheets">
+            <span id="admin-cloud-icon">☁️</span>
+            <span id="admin-cloud-text" class="hidden md:inline">Google Sheets</span>
+          </button>
+          <button onclick="openModal('modal-profile')" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-rose-600 text-xs sm:text-sm font-medium border border-pink-200 transition active:scale-95">
+            <span>🖼️</span>
+            <span class="hidden md:inline">ชื่อแอพ/ไอคอน</span>
+          </button>
+          <button onclick="openModal('modal-grades')" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-600 text-xs sm:text-sm font-medium border border-purple-200 transition active:scale-95">
+            <span>🎯</span>
+            <span class="hidden md:inline">เกณฑ์ตัดเกรด</span>
+          </button>
+          <button onclick="openModal('modal-io')" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-gradient-to-r from-rose-400 to-pink-500 hover:from-rose-500 hover:to-pink-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95">
+            <span>📥</span>
+            <span>นำเข้า/ส่งออก</span>
+          </button>
+          <button onclick="logout()" class="flex items-center gap-1 px-3 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs sm:text-sm font-medium transition active:scale-95" title="ออกจากระบบ">
+            <span>🚪</span>
+            <span class="hidden sm:inline">ออก</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-5">
+
+      <!-- Class Selector & Controls Bar -->
+      <section class="bg-white rounded-3xl p-4 sm:p-5 cute-shadow border border-pink-100">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <!-- Classroom & Room Selector -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-sm font-semibold text-rose-500 flex items-center gap-1">🏫 วิชา/กลุ่มเรียน:</span>
+            <select id="class-selector" onchange="switchClass(this.value)" class="px-3.5 py-2 rounded-2xl bg-pink-50/70 border border-pink-200 text-pastel-brown font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-rose-300 cursor-pointer min-w-[180px]">
+            </select>
+            <button onclick="openModal('modal-classes')" class="px-3 py-2 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs sm:text-sm font-medium border border-amber-200 transition active:scale-95">
+              ⚙️ จัดการวิชา
+            </button>
+            <!-- Room Filter Selector -->
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs sm:text-sm font-semibold text-sky-600">🚪 ห้อง:</span>
+              <select id="room-filter-select" onchange="onRoomFilterChange(this.value)" class="px-3 py-2 rounded-2xl bg-sky-50/70 border border-sky-200 text-pastel-brown font-semibold text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-300 cursor-pointer">
+                <option value="ALL">ทุกห้อง</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Action Buttons for Current Class -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="openModal('modal-columns')" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs sm:text-sm font-semibold border border-sky-200 transition active:scale-95">
+              <span>📊</span> ตั้งค่าช่องคะแนน
+            </button>
+            <button onclick="openAddStudentModal()" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95">
+              <span>➕</span> เพิ่มนักเรียน
+            </button>
+          </div>
+        </div>
+
+        <!-- Max Score Warning Banner -->
+        <div id="max-score-warning" class="hidden mt-3 px-4 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm flex items-center justify-between gap-2">
+          <span>⚠️ คะแนนเต็มรวมของทุกช่องตอนนี้คือ <strong id="warning-max-total">0</strong> คะแนน (แนะนำให้ปรับรวมเป็น 100 คะแนนเพื่อการตัดเกรดที่แม่นยำ)</span>
+          <button onclick="openModal('modal-columns')" class="underline font-semibold whitespace-nowrap">ปรับคะแนน</button>
+        </div>
+      </section>
+
+      <!-- Summary Dashboard Cards -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-3xl p-4 cute-shadow border border-pink-100 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-pink-100 flex items-center justify-center text-xl shrink-0">👧🏻</div>
+          <div>
+            <p class="text-xs text-gray-500">นักเรียนทั้งหมด</p>
+            <p class="font-cute font-bold text-xl sm:text-2xl text-rose-600"><span id="stat-count">0</span> <span class="text-xs font-sans font-normal text-gray-400">คน</span></p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 cute-shadow border border-sky-100 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-sky-100 flex items-center justify-center text-xl shrink-0">🌟</div>
+          <div>
+            <p class="text-xs text-gray-500">คะแนนเฉลี่ย</p>
+            <p class="font-cute font-bold text-xl sm:text-2xl text-sky-600" id="stat-avg">0.0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 cute-shadow border border-emerald-100 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-100 flex items-center justify-center text-xl shrink-0">🏆</div>
+          <div>
+            <p class="text-xs text-gray-500">คะแนนสูงสุด</p>
+            <p class="font-cute font-bold text-xl sm:text-2xl text-emerald-600" id="stat-max">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 cute-shadow border border-purple-100 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-purple-100 flex items-center justify-center text-xl shrink-0">💯</div>
+          <div>
+            <p class="text-xs text-gray-500">ได้เกรด 4</p>
+            <p class="font-cute font-bold text-xl sm:text-2xl text-purple-600"><span id="stat-grade4">0</span> <span class="text-xs font-sans font-normal text-gray-400">คน</span></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Grade Distribution Mini Bar -->
+      <section class="bg-white rounded-3xl p-4 cute-shadow border border-pink-100">
+        <div class="flex items-center justify-between mb-2.5 flex-wrap gap-1">
+          <h2 class="font-cute font-bold text-sm sm:text-base text-pastel-brown flex items-center gap-1.5">
+            <span>📈</span> สรุปจำนวนเกรดในวิชานี้
+          </h2>
+          <span class="text-xs text-gray-400" id="total-max-badge">คะแนนเต็มรวม 100</span>
+        </div>
+        <div id="grade-summary-bar" class="grid grid-cols-4 sm:grid-cols-8 gap-2"></div>
+      </section>
+
+      <!-- Search, Sort & View Toggle -->
+      <section class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-md">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-pink-400">🔍</span>
+          <input type="text" id="search-input" oninput="renderStudentViews()" placeholder="ค้นหาชื่อ, รหัสนักเรียน, ชั้น/ห้อง หรือ เลขที่..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-pink-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300 shadow-sm">
+        </div>
+
+        <div class="flex items-center gap-2 justify-between sm:justify-end">
+          <select id="sort-select" onchange="renderStudentViews()" class="px-3 py-2.5 rounded-2xl bg-white border border-pink-200 text-xs sm:text-sm text-pastel-brown focus:outline-none focus:ring-2 focus:ring-rose-300 shadow-sm">
+            <option value="no">เรียงตามเลขที่</option>
+            <option value="code">เรียงตามรหัสนักเรียน</option>
+            <option value="score-desc">คะแนนมาก → น้อย</option>
+            <option value="score-asc">คะแนนน้อย → มาก</option>
+            <option value="name">เรียงตามชื่อ ก-ฮ</option>
+          </select>
+
+          <div class="inline-flex bg-white p-1 rounded-2xl border border-pink-200 shadow-sm">
+            <button id="btn-view-table" onclick="setViewMode('table')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+              📋 ตาราง
+            </button>
+            <button id="btn-view-cards" onclick="setViewMode('cards')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+              🃏 การ์ด
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDENT SCORES AREA -->
+      <!-- Table View -->
+      <section id="table-view-container" class="bg-white rounded-3xl cute-shadow border border-pink-100 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="score-table-head" class="bg-gradient-to-r from-pink-50 to-rose-50 text-rose-700 text-xs sm:text-sm border-b border-pink-100"></thead>
+            <tbody id="score-table-body" class="divide-y divide-pink-50 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="empty-state-table" class="hidden py-12 text-center">
+          <div class="text-4xl mb-2">🌸</div>
+          <p class="font-cute font-bold text-rose-500 text-lg">ยังไม่มีรายชื่อนักเรียนในวิชานี้</p>
+          <p class="text-xs sm:text-sm text-gray-400 mb-4">กดปุ่ม "เพิ่มนักเรียน" เพื่อเริ่มต้นเก็บคะแนนได้เลยค่ะ</p>
+          <button onclick="openAddStudentModal()" class="px-5 py-2.5 rounded-2xl bg-rose-400 hover:bg-rose-500 text-white text-sm font-semibold shadow-sm transition">
+            ➕ เพิ่มนักเรียนคนแรก
+          </button>
+        </div>
+      </section>
+
+      <!-- Card View -->
+      <section id="cards-view-container" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+    </main>
+  </div>
+
+  <!-- ==================== 3. STUDENT PORTAL VIEW ==================== -->
+  <div id="view-student" class="hidden pb-16">
+    <!-- Student Header -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-pink-100 shadow-sm">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div id="student-header-app-icon" class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center text-xl shadow border-2 border-white overflow-hidden">
+            🎀
+          </div>
+          <div>
+            <h1 id="student-header-app-title" class="font-cute font-bold text-base sm:text-lg text-rose-600 leading-tight">สมุดเก็บคะแนน ครูนุ่น</h1>
+            <p id="student-header-app-subtitle" class="text-[11px] text-pink-400">ระบบเก็บคะแนนและตัดเกรดสุดน่ารัก ✨</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-student-refresh" onclick="refreshStudentPortalFromCloud()" class="hidden items-center gap-1 px-3 py-2 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-600 border border-sky-200 text-xs sm:text-sm font-semibold transition active:scale-95" title="อัปเดตคะแนนล่าสุด">
+            <span>🔄</span>
+            <span class="hidden sm:inline">รีเฟรช</span>
+          </button>
+          <button onclick="logout()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-rose-600 border border-pink-200 text-xs sm:text-sm font-semibold transition active:scale-95">
+            <span>🚪</span> ออกจากระบบ
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+      <!-- Student Profile Card with Avatar Upload -->
+      <section class="bg-white rounded-[2rem] p-5 sm:p-6 cute-shadow border-2 border-pink-100">
+        <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
+          <!-- Uploadable Student Avatar -->
+          <div class="relative shrink-0">
+            <div id="stu-portal-avatar" class="w-24 h-24 sm:w-28 sm:h-28 rounded-[1.75rem] bg-gradient-to-br from-pink-100 to-rose-200 flex items-center justify-center text-4xl shadow-md border-4 border-white overflow-hidden">
+              👧🏻
+            </div>
+            <label class="absolute -bottom-1.5 -right-1.5 cursor-pointer bg-rose-500 hover:bg-rose-600 text-white rounded-full w-9 h-9 flex items-center justify-center shadow-md border-2 border-white transition active:scale-90" title="อัปโหลดรูปโปรไฟล์">
+              📷
+              <input type="file" accept="image/*" class="hidden" onchange="handleStudentAvatarUpload(event)">
+            </label>
+          </div>
+
+          <!-- Student Info -->
+          <div class="text-center sm:text-left flex-1">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-50 border border-pink-200 text-rose-600 text-xs font-semibold mb-1.5">
+              <span>🪪 รหัสนักเรียน:</span>
+              <span id="stu-portal-code">-</span>
+            </div>
+            <h2 id="stu-portal-name" class="font-cute font-bold text-xl sm:text-2xl text-pastel-brown">ชื่อนักเรียน</h2>
+            <p id="stu-portal-nickname" class="text-sm text-pink-400 font-medium"></p>
+
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
+              <span class="px-3 py-1 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 text-xs font-semibold">
+                ชั้น <span id="stu-portal-gradelevel">-</span>
+              </span>
+              <span class="px-3 py-1 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 text-xs font-semibold">
+                ห้อง <span id="stu-portal-room">-</span>
+              </span>
+              <span class="px-3 py-1 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">
+                เลขที่ <span id="stu-portal-no">-</span>
+              </span>
+            </div>
+
+            <div class="mt-3 flex items-center justify-center sm:justify-start gap-2">
+              <label class="cursor-pointer text-xs text-rose-500 hover:text-rose-600 underline font-medium">
+                เปลี่ยนรูปโปรไฟล์
+                <input type="file" accept="image/*" class="hidden" onchange="handleStudentAvatarUpload(event)">
+              </label>
+              <span id="stu-portal-remove-avatar-wrap" class="hidden text-xs text-gray-300">|
+                <button onclick="removeStudentAvatar()" class="text-gray-400 hover:text-rose-500 underline ml-1">ลบรูป</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Subject Selector (If student is in multiple subjects) -->
+      <div id="stu-portal-subject-tabs" class="flex gap-2 overflow-x-auto pb-1"></div>
+
+      <!-- Cartoon Expression Hero Card + Score Summary -->
+      <section id="stu-portal-hero" class="rounded-[2rem] p-6 sm:p-7 cute-shadow border-2 text-center transition-all">
+        <!-- Rendered by JS with custom SVG cartoon face -->
+      </section>
+
+      <!-- Detailed Score Breakdown -->
+      <section class="bg-white rounded-[2rem] p-5 sm:p-6 cute-shadow border border-pink-100">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+          <h3 class="font-cute font-bold text-base sm:text-lg text-pastel-brown flex items-center gap-2">
+            <span>📝</span> รายละเอียดคะแนนของฉัน
+          </h3>
+          <span id="stu-portal-subject-name" class="text-xs font-semibold px-3 py-1 rounded-full bg-pink-50 text-rose-500 border border-pink-200"></span>
+        </div>
+        <div id="stu-portal-scores-list" class="space-y-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS (ADMIN) ==================== -->
+
+  <!-- 1. App Profile & Icon Upload Modal -->
+  <div id="modal-profile" class="hidden fixed inset-0 z-50 bg-black/40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 cute-shadow border-2 border-pink-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-cute font-bold text-lg text-rose-600">🎀 ตั้งค่าชื่อแอพ ข้อความ & ไอคอน</h3>
+        <button onclick="closeModal('modal-profile')" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-500 font-bold">✕</button>
+      </div>
+
+      <div class="flex flex-col items-center mb-5">
+        <div id="preview-app-icon" class="w-24 h-24 rounded-3xl bg-gradient-to-br from-pink-300 to-rose-400 flex items-center justify-center text-5xl shadow-lg border-4 border-pink-50 overflow-hidden mb-3">
+          🎀
+        </div>
+        <div class="flex items-center gap-2">
+          <label class="cursor-pointer px-4 py-2 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95">
+            📷 อัปโหลดรูปไอคอน
+            <input type="file" accept="image/*" class="hidden" onchange="handleIconUpload(event)">
+          </label>
+          <button type="button" onclick="resetAppIcon()" class="px-3.5 py-2 rounded-2xl bg-pink-50 hover:bg-pink-100 text-rose-500 text-xs sm:text-sm font-medium border border-pink-200 transition">
+            ใช้รูปเดิม
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">ชื่อหัวข้อแอพ</label>
+          <input type="text" id="input-app-title" placeholder="เช่น สมุดเก็บคะแนน ครูนุ่น" class="w-full px-3.5 py-2.5 rounded-2xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-rose-300 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">ข้อความใต้ชื่อแอพ</label>
+          <input type="text" id="input-app-subtitle" placeholder="เช่น ระบบเก็บคะแนนและตัดเกรดสุดน่ารัก ✨" class="w-full px-3.5 py-2.5 rounded-2xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-rose-300 text-sm">
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <button onclick="closeModal('modal-profile')" class="px-4 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium">ยกเลิก</button>
+        <button onclick="saveAppProfile()" class="px-5 py-2 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold shadow-sm">บันทึกข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Add / Edit / Bulk Add / IO Student Modal -->
+  <div id="modal-student" class="hidden fixed inset-0 z-50 bg-black/40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 cute-shadow border-2 border-pink-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modal-student-title" class="font-cute font-bold text-lg text-emerald-600">👧🏻 เพิ่มนักเรียน</h3>
+        <button onclick="closeModal('modal-student')" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-500 font-bold">✕</button>
+      </div>
+
+      <!-- Tabs: Single vs Bulk vs Import/Export -->
+      <div id="student-add-tabs" class="grid grid-cols-3 bg-pink-50 p-1 rounded-2xl mb-4 gap-1">
+        <button id="tab-single" onclick="switchStudentTab('single')" class="py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold bg-white text-rose-600 shadow-sm transition">เพิ่มทีละคน</button>
+        <button id="tab-bulk" onclick="switchStudentTab('bulk')" class="py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold text-gray-500 transition">ทีละหลายคน</button>
+        <button id="tab-io" onclick="switchStudentTab('io')" class="py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold text-gray-500 transition">📥 นำเข้า/ส่งออก</button>
+      </div>
+
+      <!-- Single Student Form -->
+      <div id="form-student-single" class="space-y-3">
+        <input type="hidden" id="edit-student-id">
+
+        <!-- Student Login Credentials -->
+        <div class="bg-pink-50/60 p-3 rounded-2xl border border-pink-100 space-y-2.5">
+          <p class="text-[11px] font-semibold text-rose-500">🔑 ข้อมูลเข้าสู่ระบบของนักเรียน</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">รหัสนักเรียน (User) *</label>
+              <input type="text" id="input-student-code" class="w-full px-3 py-2 rounded-xl bg-white border border-pink-200 focus:outline-none focus:ring-2 focus:ring-rose-300 text-sm" placeholder="เช่น 67006">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-600 mb-1">รหัสผ่าน *</label>
+              <input type="text" id="input-student-password" class="w-full px-3 py-2 rounded-xl bg-white border border-pink-200 focus:outline-none focus:ring-2 focus:ring-rose-300 text-sm" placeholder="ค่าเริ่มต้น = รหัส นร.">
+            </div>
+          </div>
+        </div>
+
+        <!-- Name & Nickname -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">ชื่อ - นามสกุล *</label>
+          <input type="text" id="input-student-name" class="w-full px-3.5 py-2.5 rounded-2xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 text-sm" placeholder="เช่น ด.ญ. มะลิ หอมหวาน">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">ชื่อเล่น (ไม่บังคับ)</label>
+          <input type="text" id="input-student-nickname" class="w-full px-3.5 py-2.5 rounded-2xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 text-sm" placeholder="เช่น น้องมะลิ">
+        </div>
+
+        <!-- Grade Level, Room, No -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">ชั้น</label>
+            <input type="text" id="input-student-gradelevel" class="w-full px-3 py-2.5 rounded-2xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 text-sm text-center" placeholder="ป.5">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">ห้อง</label>
+            <input type="text" id="input-student-room" class="w-full px-3 py-2.5 rounded-2xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 text-sm text-center" placeholder="1">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">เลขที่</label>
+            <input type="number" id="input-student-no" class="w-full px-3 py-2.5 rounded-2xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 text-sm text-center" placeholder="1">
+          </div>
+        </div>
+      </div>
+
+      <!-- Bulk Student Form -->
+      <div id="form-student-bulk" class="hidden space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">ชั้น (ใช้กับทุกคน)</label>
+            <input type="text" id="input-bulk-gradelevel" value="ป.5" class="w-full px-3 py-2 rounded-xl border border-pink-200 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">ห้อง (ใช้กับทุกคน)</label>
+            <input type="text" id="input-bulk-room" value="1" class="w-full px-3 py-2 rounded-xl border border-pink-200 text-sm">
+          </div>
+        </div>
+        <p class="text-xs text-gray-500">วางรายชื่อบรรทัดละ 1 คน รูปแบบ: <strong>รหัสนักเรียน, ชื่อ-นามสกุล</strong> (หรือใส่เฉพาะชื่อ ระบบจะสร้างรหัสให้และตั้งรหัสผ่านตรงกับรหัสนักเรียนอัตโนมัติค่ะ)</p>
+        <textarea id="input-student-bulk" rows="6" class="w-full p-3.5 rounded-2xl border border-pink-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 text-sm" placeholder="67006, ด.ช. ก้องภพ รักเรียน&#10;67007, ด.ญ. น้ำใส ใจจริง&#10;ด.ช. ต้นกล้า พัฒนา"></textarea>
+      </div>
+
+      <!-- Import / Export Student Data Form (Separated by Room) -->
+      <div id="form-student-io" class="hidden space-y-4">
+        <!-- Export by Room -->
+        <div class="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h4 class="font-cute font-bold text-emerald-700 text-sm">⬇️ ส่งออกข้อมูลนักเรียน (ทุกข้อมูล)</h4>
+            <button type="button" onclick="downloadStudentTemplateCSV()" class="text-[11px] text-emerald-700 underline hover:text-emerald-900 font-semibold">
+              📄 โหลดไฟล์ตัวอย่าง (.csv)
+            </button>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-emerald-800 mb-1">เลือกห้องที่ต้องการส่งออก</label>
+            <select id="stu-io-room-select" class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-sm font-medium text-pastel-brown focus:outline-none focus:ring-2 focus:ring-emerald-300">
+              <option value="ALL">ทุกห้องในวิชานี้</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="exportCurrentClassCSV(document.getElementById('stu-io-room-select').value)" class="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm transition">
+              📊 ส่งออก Excel (.csv)
+            </button>
+            <button type="button" onclick="exportRoomStudentsJSON(document.getElementById('stu-io-room-select').value)" class="py-2.5 px-3 rounded-xl bg-teal-500 hover:bg-teal-600 text-white text-xs font-semibold shadow-sm transition">
+              💾 ส่งออกครบทุกข้อมูล (.json)
+            </button>
+          </div>
+          <button type="button" onclick="exportAllRoomsSeparatelyCSV()" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-semibold transition">
+            📂 ส่งออกแยกไฟล์ทีละห้องอัตโนมัติ (ครบทุกห้อง .csv)
+          </button>
+          <p class="text-[11px] text-emerald-700/80">* ส่งออกครบ: รหัสนักเรียน, รหัสผ่าน, เลขที่, ชื่อ, ชื่อเล่น, ชั้น, ห้อง, คะแนนทุกช่อง, รวม, เกรด (ไฟล์ .json เก็บรูปโปรไฟล์ด้วยค่ะ)</p>
+        </div>
+
+        <!-- Import by Room -->
+        <div class="bg-pink-50/70 rounded-2xl p-4 border border-pink-200 space-y-3">
+          <h4 class="font-cute font-bold text-rose-700 text-sm">⬆️ นำเข้าข้อมูลนักเรียน (แยกรายห้องได้)</h4>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 mb-1">กำหนดชั้นปลายทาง (ไม่บังคับ)</label>
+              <input type="text" id="stu-io-import-grade" placeholder="เว้นว่าง = ใช้ตามไฟล์" class="w-full px-3 py-2 rounded-xl bg-white border border-pink-200 text-xs focus:outline-none focus:ring-2 focus:ring-rose-300">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-gray-600 mb-1">กำหนดห้องปลายทาง (ไม่บังคับ)</label>
+              <input type="text" id="stu-io-import-room" placeholder="เว้นว่าง = ใช้ตามไฟล์" class="w-full px-3 py-2 rounded-xl bg-white border border-pink-200 text-xs focus:outline-none focus:ring-2 focus:ring-rose-300">
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-gray-600 cursor-pointer select-none">
+            <input type="checkbox" id="stu-io-update-existing" checked class="rounded text-rose-500 focus:ring-rose-300">
+            <span>อัปเดตข้อมูลเดิมอัตโนมัติ ถ้ารหัสนักเรียนซ้ำกัน</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold text-center shadow-sm transition">
+              📊 นำเข้าจาก Excel (.csv)
+              <input type="file" accept=".csv" class="hidden" onchange="handleStudentModalCSVImport(event)">
+            </label>
+            <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-white hover:bg-pink-100 text-rose-600 border border-pink-300 text-xs font-semibold text-center transition">
+              💾 นำเข้าครบทุกข้อมูล (.json)
+              <input type="file" accept=".json" class="hidden" onchange="handleStudentModalJSONImport(event)">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <button onclick="closeModal('modal-student')" class="px-4 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium">ปิด</button>
+        <button id="btn-save-student" onclick="saveStudent()" class="px-5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold shadow-sm">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Manage Score Columns Modal -->
+  <div id="modal-columns" class="hidden fixed inset-0 z-50 bg-black/40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 cute-shadow border-2 border-sky-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-cute font-bold text-lg text-sky-600">📊 ตั้งค่าช่องเก็บคะแนน</h3>
+        <button onclick="closeModal('modal-columns')" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-500 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-gray-500 mb-3">ครูนุ่นสามารถเพิ่มช่องเก็บคะแนน เปลี่ยนชื่อหัวข้อคะแนน และปรับคะแนนเต็มได้ตามต้องการค่ะ</p>
+
+      <div id="columns-list" class="space-y-2.5 mb-4"></div>
+
+      <div class="flex items-center justify-between bg-sky-50 px-4 py-2.5 rounded-2xl mb-4 text-sm">
+        <span class="font-medium text-sky-800">คะแนนเต็มรวมทั้งหมด:</span>
+        <span id="modal-columns-total" class="font-cute font-bold text-lg text-sky-600">100 คะแนน</span>
+      </div>
+
+      <button onclick="addColumnRow()" class="w-full py-2.5 rounded-2xl border-2 border-dashed border-sky-300 text-sky-600 hover:bg-sky-50 text-sm font-semibold transition mb-5">
+        ➕ เพิ่มช่องเก็บคะแนนใหม่
+      </button>
+
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-columns')" class="px-4 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium">ยกเลิก</button>
+        <button onclick="saveColumns()" class="px-5 py-2 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-sm font-semibold shadow-sm">บันทึกช่องคะแนน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Manage Classrooms Modal -->
+  <div id="modal-classes" class="hidden fixed inset-0 z-50 bg-black/40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 cute-shadow border-2 border-amber-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-cute font-bold text-lg text-amber-600">🏫 จัดการวิชา / กลุ่มเรียน</h3>
+        <button onclick="closeModal('modal-classes')" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-500 font-bold">✕</button>
+      </div>
+
+      <div class="flex gap-2 mb-4">
+        <input type="text" id="input-new-class" placeholder="เช่น ป.6/2 - ภาษาอังกฤษ" class="flex-1 px-3.5 py-2.5 rounded-2xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 text-sm">
+        <button onclick="createNewClass()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-white text-sm font-semibold shadow-sm whitespace-nowrap">➕ เพิ่ม</button>
+      </div>
+
+      <div id="classes-list" class="space-y-2 mb-4"></div>
+
+      <div class="flex justify-end">
+        <button onclick="closeModal('modal-classes')" class="px-5 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Grade Criteria Modal -->
+  <div id="modal-grades" class="hidden fixed inset-0 z-50 bg-black/40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 cute-shadow border-2 border-purple-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-cute font-bold text-lg text-purple-600">🎯 เกณฑ์การตัดเกรด</h3>
+        <button onclick="closeModal('modal-grades')" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-500 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-gray-500 mb-3">กำหนดคะแนนขั้นต่ำ (%) สำหรับแต่ละระดับเกรด ระบบจะคำนวณเกรดให้อัตโนมัติค่ะ</p>
+
+      <div id="grade-scale-editor" class="space-y-2 mb-5"></div>
+
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="resetGradeScaleDefault()" class="px-3.5 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs sm:text-sm font-medium">คืนค่ามาตรฐาน</button>
+        <div class="flex gap-2">
+          <button onclick="closeModal('modal-grades')" class="px-4 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium">ยกเลิก</button>
+          <button onclick="saveGradeScale()" class="px-5 py-2 rounded-2xl bg-purple-500 hover:bg-purple-600 text-white text-sm font-semibold shadow-sm">บันทึกเกณฑ์</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Import / Export Modal -->
+  <div id="modal-io" class="hidden fixed inset-0 z-50 bg-black/40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 cute-shadow border-2 border-pink-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-cute font-bold text-lg text-rose-600">📥 นำเข้า & ส่งออกข้อมูล</h3>
+        <button onclick="closeModal('modal-io')" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-500 font-bold">✕</button>
+      </div>
+
+      <!-- Section A: Excel / CSV (Current Class & By Room) -->
+      <div class="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200 mb-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h4 class="font-cute font-bold text-emerald-700 text-sm flex items-center gap-1.5">📊 ไฟล์ Excel / CSV (แยกรายห้องได้)</h4>
+          <button onclick="downloadStudentTemplateCSV()" class="text-xs text-emerald-700 underline hover:text-emerald-900 font-semibold">📄 ไฟล์ตัวอย่าง (.csv)</button>
+        </div>
+        <p class="text-xs text-emerald-700/80">ส่งออกและนำเข้าข้อมูลครบทุกช่อง (รหัสนักเรียน, รหัสผ่าน, เลขที่, ชื่อ, ชื่อเล่น, ชั้น, ห้อง, คะแนนทุกช่อง, รวม, เกรด) เปิดภาษาไทยใน Excel ได้ไม่เพี้ยนค่ะ</p>
+        <div>
+          <label class="block text-xs font-semibold text-emerald-800 mb-1">เลือกห้องสำหรับส่งออก:</label>
+          <select id="io-room-select" class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-200 text-sm font-medium text-pastel-brown focus:outline-none focus:ring-2 focus:ring-emerald-300">
+            <option value="ALL">ทุกห้องในวิชานี้</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="exportCurrentClassCSV(document.getElementById('io-room-select').value)" class="py-2.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            ⬇️ ส่งออกเป็น Excel (.csv)
+          </button>
+          <label class="cursor-pointer py-2.5 px-4 rounded-2xl bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs sm:text-sm font-semibold text-center transition">
+            ⬆️ นำเข้าจากไฟล์ (.csv)
+            <input type="file" accept=".csv" class="hidden" onchange="importClassCSV(event, { updateExisting: true })">
+          </label>
+        </div>
+        <button onclick="exportAllRoomsSeparatelyCSV()" class="w-full py-2 px-4 rounded-2xl bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-xs font-semibold transition">
+          📂 ส่งออกแยกไฟล์ทีละห้องอัตโนมัติ (ครบทุกห้อง .csv)
+        </button>
+      </div>
+
+      <!-- Section B: Room JSON Backup (All Student Data Including Avatars) -->
+      <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-200 mb-4 space-y-2.5">
+        <h4 class="font-cute font-bold text-sky-700 text-sm flex items-center gap-1.5">🚪 ส่งออก / นำเข้าข้อมูลแยกรายห้อง (.json)</h4>
+        <p class="text-xs text-sky-700/80">เก็บข้อมูลนักเรียนทุกอย่างของห้องที่เลือกด้านบน (รวมรหัสผ่าน รูปโปรไฟล์นักเรียน และคะแนนทุกช่อง) นำเข้าแบบผสานได้โดยไม่ทับห้องอื่นค่ะ</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="exportRoomStudentsJSON(document.getElementById('io-room-select').value)" class="py-2.5 px-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            ⬇️ ส่งออกห้องที่เลือก (.json)
+          </button>
+          <label class="cursor-pointer py-2.5 px-4 rounded-2xl bg-white hover:bg-sky-100 text-sky-700 border border-sky-300 text-xs sm:text-sm font-semibold text-center transition">
+            ⬆️ นำเข้ารายห้อง (.json)
+            <input type="file" accept=".json" class="hidden" onchange="importStudentsJSON(event, { updateExisting: true })">
+          </label>
+        </div>
+      </div>
+
+      <!-- Section C: Full Backup / Restore JSON -->
+      <div class="bg-pink-50/70 rounded-2xl p-4 border border-pink-200">
+        <h4 class="font-cute font-bold text-rose-700 text-sm mb-1 flex items-center gap-1.5">💾 สำรอง / นำเข้าข้อมูลทั้งแอพ (.json)</h4>
+        <p class="text-xs text-rose-700/80 mb-3">ส่งออกและนำเข้าข้อมูลทุกอย่างในแอพ (ทุกวิชา, ทุกห้อง, นักเรียน, รหัสผ่าน, รูปโปรไฟล์นักเรียน, ช่องคะแนน, เกณฑ์ตัดเกรด และรูปไอคอนแอพ) เพื่อย้ายระหว่างคอมกับมือถือค่ะ</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="exportFullBackupJSON()" class="py-2.5 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            💾 ส่งออกทั้งแอพ (.json)
+          </button>
+          <label class="cursor-pointer py-2.5 px-4 rounded-2xl bg-white hover:bg-pink-100 text-rose-600 border border-pink-300 text-xs sm:text-sm font-semibold text-center transition">
+            📂 นำเข้าทั้งแอพ (.json)
+            <input type="file" accept=".json" class="hidden" onchange="importFullBackupJSON(event)">
+          </label>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeModal('modal-io')" class="px-5 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6.5 Google Sheets Cloud Sync Modal -->
+  <div id="modal-cloud" class="hidden fixed inset-0 z-50 bg-black/40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 cute-shadow border-2 border-emerald-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-cute font-bold text-lg text-emerald-600">☁️ เชื่อมต่อ Google Sheets</h3>
+        <button onclick="closeModal('modal-cloud')" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-500 font-bold">✕</button>
+      </div>
+
+      <!-- Hosted inside Google Apps Script directly -->
+      <div id="cloud-hosted-info" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 mb-4 text-xs sm:text-sm text-emerald-800 space-y-2">
+        <p class="font-bold flex items-center gap-1.5">✅ เชื่อมต่อ Google Sheets อัตโนมัติแล้ว</p>
+        <p>แอพนี้กำลังทำงานบน Google Apps Script โดยตรง ทุกการแก้ไขของครูนุ่นและรูปโปรไฟล์ของนักเรียนจะบันทึกขึ้น Google Sheets อัตโนมัติค่ะ</p>
+      </div>
+
+      <!-- External HTML Mode: Paste Web App URL -->
+      <div id="cloud-url-section" class="space-y-3 mb-4">
+        <p class="text-xs text-gray-500">ลิงก์ <strong>Web App URL</strong> ของครูนุ่นถูกตั้งค่าเชื่อมต่อไว้แล้วอัตโนมัติ สามารถกดทดสอบการเชื่อมต่อ เปลี่ยนลิงก์ใหม่ หรือสลับเป็นโหมดบันทึกในเครื่องได้ค่ะ</p>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">ลิงก์ Google Apps Script Web App URL</label>
+          <input type="url" id="input-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3.5 py-2.5 rounded-2xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-300 text-xs sm:text-sm">
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="saveGasUrlConfig()" class="flex-1 py-2.5 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            🔗 เชื่อมต่อและทดสอบ
+          </button>
+          <button type="button" onclick="restoreDefaultGasUrl()" class="px-3 py-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 text-rose-600 border border-pink-200 text-xs font-semibold transition">
+            🎀 ลิงก์ครูนุ่น
+          </button>
+          <button type="button" onclick="clearGasUrlConfig()" class="px-3 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-medium transition">
+            💾 โหมดในเครื่อง
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Sync Actions -->
+      <div id="cloud-admin-actions" class="hidden pt-3 border-t border-emerald-100 space-y-2">
+        <p class="text-xs font-semibold text-gray-600">จัดการการซิงค์ข้อมูล (แอดมิน):</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="syncPushToCloudNow()" class="py-2.5 px-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold shadow-sm transition">
+            ⬆️ บันทึกขึ้น Sheets ทันที
+          </button>
+          <button type="button" onclick="syncPullFromCloudNow()" class="py-2.5 px-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-sm transition">
+            ⬇️ โหลดล่าสุดจาก Sheets
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeModal('modal-cloud')" class="px-5 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Custom Confirm Modal -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[60] bg-black/40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 cute-shadow border-2 border-rose-100 text-center">
+      <div class="text-4xl mb-2">🥺</div>
+      <h3 id="confirm-title" class="font-cute font-bold text-lg text-rose-600 mb-1">ยืนยันการลบ?</h3>
+      <p id="confirm-message" class="text-sm text-gray-500 mb-5">ข้อมูลนี้จะถูกลบและไม่สามารถกู้คืนได้</p>
+      <div class="flex justify-center gap-3">
+        <button onclick="closeConfirmModal(false)" class="px-5 py-2.5 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold">ยกเลิก</button>
+        <button onclick="closeConfirmModal(true)" class="px-5 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white text-sm font-semibold shadow-sm">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // Admin Credentials (ครูนุ่น)
+    const ADMIN_USER = 'krunoon';
+    const ADMIN_PASS = 'Noon@452656';
+    const STORAGE_KEY = 'kru_noon_grader_data_v1';
+    const GAS_URL_STORAGE_KEY = 'kru_noon_gas_url_v1';
+    // ลิงก์ Web App URL ของครูนุ่น (เชื่อมต่อ Google Sheets อัตโนมัติทันทีที่เปิดแอพ)
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzvZzA-rB_JH363ZLPBDNAMv_tFRaVAGFZvI2Hirv7P8GaqjQz8jqX-ryjDTKDYzBOG/exec';
+
+    const DEFAULT_GRADE_SCALE = [
+      { grade: '4', min: 80, label: 'ดีเยี่ยม', badgeClass: 'bg-emerald-100 text-emerald-700 border-emerald-300' },
+      { grade: '3.5', min: 75, label: 'ดีมาก', badgeClass: 'bg-teal-100 text-teal-700 border-teal-300' },
+      { grade: '3', min: 70, label: 'ดี', badgeClass: 'bg-sky-100 text-sky-700 border-sky-300' },
+      { grade: '2.5', min: 65, label: 'ค่อนข้างดี', badgeClass: 'bg-blue-100 text-blue-700 border-blue-300' },
+      { grade: '2', min: 60, label: 'ปานกลาง', badgeClass: 'bg-indigo-100 text-indigo-700 border-indigo-300' },
+      { grade: '1.5', min: 55, label: 'พอใช้', badgeClass: 'bg-amber-100 text-amber-700 border-amber-300' },
+      { grade: '1', min: 50, label: 'ผ่านเกณฑ์ขั้นต่ำ', badgeClass: 'bg-orange-100 text-orange-700 border-orange-300' },
+      { grade: '0', min: 0, label: 'ต่ำกว่าเกณฑ์', badgeClass: 'bg-rose-100 text-rose-700 border-rose-300' }
+    ];
+
+    function getDefaultData() {
+      return {
+        appName: 'สมุดเก็บคะแนน ครูนุ่น',
+        appSubtitle: 'ระบบเก็บคะแนนและตัดเกรดสุดน่ารัก ✨',
+        appIcon: null,
+        gradeScale: JSON.parse(JSON.stringify(DEFAULT_GRADE_SCALE)),
+        activeClassId: 'cls_default_1',
+        classes: [
+          {
+            id: 'cls_default_1',
+            name: 'ป.5/1 - ภาษาไทยแสนสนุก',
+            columns: [
+              { id: 'col_1', name: 'เก็บคะแนน 1', max: 20 },
+              { id: 'col_2', name: 'เก็บคะแนน 2', max: 20 },
+              { id: 'col_3', name: 'จิตพิสัย/ชิ้นงาน', max: 20 },
+              { id: 'col_4', name: 'สอบกลางภาค', max: 20 },
+              { id: 'col_5', name: 'สอบปลายภาค', max: 20 }
+            ],
+            students: [
+              {
+                id: 'stu_1',
+                studentCode: '67001',
+                password: '67001',
+                no: 1,
+                gradeLevel: 'ป.5',
+                room: '1',
+                nickname: 'น้องมะลิ',
+                name: 'ด.ญ. มะลิ หอมหวาน',
+                avatar: null,
+                scores: { col_1: 18, col_2: 19, col_3: 20, col_4: 17, col_5: 18 }
+              },
+              {
+                id: 'stu_2',
+                studentCode: '67002',
+                password: '67002',
+                no: 2,
+                gradeLevel: 'ป.5',
+                room: '1',
+                nickname: 'น้องต้นกล้า',
+                name: 'ด.ช. ต้นกล้า พัฒนา',
+                avatar: null,
+                scores: { col_1: 15, col_2: 16, col_3: 17, col_4: 13, col_5: 14 }
+              },
+              {
+                id: 'stu_3',
+                studentCode: '67003',
+                password: '67003',
+                no: 3,
+                gradeLevel: 'ป.5',
+                room: '1',
+                nickname: 'น้องใบบัว',
+                name: 'ด.ญ. ใบบัว ใจดี',
+                avatar: null,
+                scores: { col_1: 14, col_2: 13, col_3: 15, col_4: 11, col_5: 12 }
+              },
+              {
+                id: 'stu_4',
+                studentCode: '67004',
+                password: '67004',
+                no: 4,
+                gradeLevel: 'ป.5',
+                room: '1',
+                nickname: 'น้องปั้นหยา',
+                name: 'ด.ช. ปั้นหยา สดใส',
+                avatar: null,
+                scores: { col_1: 12, col_2: 11, col_3: 13, col_4: 9, col_5: 10 }
+              },
+              {
+                id: 'stu_5',
+                studentCode: '67005',
+                password: '67005',
+                no: 5,
+                gradeLevel: 'ป.5',
+                room: '1',
+                nickname: 'น้องภูผา',
+                name: 'ด.ช. ภูผา กล้าหาญ',
+                avatar: null,
+                scores: { col_1: 9, col_2: 10, col_3: 11, col_4: 7, col_5: 8 }
+              }
+            ]
+          }
+        ]
+      };
+    }
+
+    let appData = getDefaultData();
+    let currentSession = { role: null, username: null, password: null, studentCode: null, selectedClassId: null };
+    let currentViewMode = window.innerWidth < 768 ? 'cards' : 'table';
+    let activeRoomFilter = 'ALL';
+    let studentModalTab = 'single';
+    let tempColumns = [];
+    let confirmCallback = null;
+    let pendingIconDataUrl = undefined;
+    let cloudSaveTimer = null;
+    let cloudSyncState = 'idle'; // idle | saving | saved | error
+
+    // ==================== GENERAL UTILITIES ====================
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('login-password');
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function showView(viewName) {
+      const loginEl = document.getElementById('view-login');
+      const adminEl = document.getElementById('view-admin');
+      const studentEl = document.getElementById('view-student');
+
+      loginEl.classList.add('hidden');
+      adminEl.classList.add('hidden');
+      studentEl.classList.add('hidden');
+
+      if (viewName === 'login') {
+        loginEl.classList.remove('hidden');
+      } else if (viewName === 'admin') {
+        adminEl.classList.remove('hidden');
+        renderClassSelector();
+        renderAll();
+        setViewMode(currentViewMode);
+      } else if (viewName === 'student') {
+        studentEl.classList.remove('hidden');
+        renderStudentPortal();
+      }
+      updateCloudStatusUI(cloudSyncState);
+    }
+
+    function findStudentEntriesByCredentials(username, password) {
+      const userLower = String(username || '').trim().toLowerCase();
+      const pass = String(password || '').trim();
+      const matches = [];
+      appData.classes.forEach(cls => {
+        cls.students.forEach(stu => {
+          const code = String(stu.studentCode || '').trim().toLowerCase();
+          const stuPass = String(stu.password !== undefined && stu.password !== '' ? stu.password : stu.studentCode || '').trim();
+          if (code === userLower && stuPass === pass) {
+            matches.push({ cls, stu });
+          }
+        });
+      });
+      return matches;
+    }
+
+    // ==================== GOOGLE SHEETS / APPS SCRIPT CLOUD BRIDGE ====================
+    function isGasHosted() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    function getGasApiUrl() {
+      try {
+        const stored = localStorage.getItem(GAS_URL_STORAGE_KEY);
+        if (stored === 'OFFLINE') return '';
+        if (stored && stored.trim() !== '') return stored.trim();
+        return DEFAULT_GAS_URL;
+      } catch (e) {
+        return DEFAULT_GAS_URL;
+      }
+    }
+
+    function getCloudMode() {
+      if (isGasHosted()) return 'gas-hosted';
+      if (getGasApiUrl()) return 'gas-api';
+      return 'local';
+    }
+
+    function callCloudBackend(action, payload = {}) {
+      const mode = getCloudMode();
+
+      if (mode === 'gas-hosted') {
+        return new Promise((resolve, reject) => {
+          const runner = google.script.run
+            .withSuccessHandler(res => resolve(res))
+            .withFailureHandler(err => reject(new Error(err?.message || String(err))));
+
+          if (action === 'getPublicConfig') runner.gsGetPublicConfig();
+          else if (action === 'login') runner.gsLogin(payload.username, payload.password);
+          else if (action === 'getAdminData') runner.gsGetAdminData(payload.username, payload.password);
+          else if (action === 'saveAll') runner.gsSaveAllData(payload.username, payload.password, payload.data);
+          else if (action === 'updateAvatar') runner.gsUpdateStudentAvatar(payload.studentCode, payload.password, payload.avatar);
+          else reject(new Error('Unknown GAS action: ' + action));
+        });
+      }
+
+      if (mode === 'gas-api') {
+        const url = getGasApiUrl();
+        return fetch(url, {
+          method: 'POST',
+          mode: 'cors',
+          redirect: 'follow',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify({ action, ...payload })
+        }).then(async res => {
+          const text = await res.text();
+          try {
+            return JSON.parse(text);
+          } catch (e) {
+            throw new Error('ลิงก์ Web App ไม่ถูกต้อง หรือยังไม่ได้ตั้งค่าการเข้าถึงเป็น "ทุกคน" (Anyone)');
+          }
+        });
+      }
+
+      return Promise.reject(new Error('Offline local mode'));
+    }
+
+    function updateCloudStatusUI(state = cloudSyncState) {
+      cloudSyncState = state;
+      const mode = getCloudMode();
+      const loginBadge = document.getElementById('login-cloud-badge');
+      const loginBtn = document.getElementById('btn-login-cloud-setup');
+      const adminIcon = document.getElementById('admin-cloud-icon');
+      const adminText = document.getElementById('admin-cloud-text');
+      const adminBtn = document.getElementById('admin-cloud-btn');
+      const stuRefreshBtn = document.getElementById('btn-student-refresh');
+
+      if (mode === 'local') {
+        if (loginBadge) {
+          loginBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-gray-500 font-medium';
+          loginBadge.textContent = '💾 โหมดบันทึกในเครื่อง';
+        }
+        if (loginBtn) loginBtn.classList.remove('hidden');
+        if (adminIcon) adminIcon.textContent = '💾';
+        if (adminText) adminText.textContent = 'เชื่อม Sheets';
+        if (adminBtn) adminBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs sm:text-sm font-medium border border-gray-200 transition active:scale-95';
+        if (stuRefreshBtn) {
+          stuRefreshBtn.classList.add('hidden');
+          stuRefreshBtn.classList.remove('flex');
+        }
+        return;
+      }
+
+      if (loginBadge) {
+        loginBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold';
+        loginBadge.textContent = '☁️ เชื่อมต่อ Google Sheets แล้ว';
+      }
+      if (loginBtn) {
+        if (mode === 'gas-hosted') loginBtn.classList.add('hidden');
+        else loginBtn.classList.remove('hidden');
+      }
+      if (stuRefreshBtn) {
+        stuRefreshBtn.classList.remove('hidden');
+        stuRefreshBtn.classList.add('flex');
+      }
+
+      if (adminBtn && adminIcon && adminText) {
+        if (state === 'saving') {
+          adminIcon.textContent = '⏳';
+          adminText.textContent = 'กำลังบันทึก...';
+          adminBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-amber-50 text-amber-700 text-xs sm:text-sm font-medium border border-amber-200 transition';
+        } else if (state === 'error') {
+          adminIcon.textContent = '⚠️';
+          adminText.textContent = 'ซิงค์ไม่สำเร็จ';
+          adminBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-medium border border-rose-200 transition';
+        } else {
+          adminIcon.textContent = '☁️';
+          adminText.textContent = state === 'saved' ? 'บันทึกแล้ว' : 'Google Sheets';
+          adminBtn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-medium border border-emerald-200 transition active:scale-95';
+        }
+      }
+    }
+
+    function scheduleCloudSave() {
+      if (getCloudMode() === 'local' || currentSession.role !== 'admin') return;
+      updateCloudStatusUI('saving');
+      if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        pushAdminDataToCloud(false);
+      }, 700);
+    }
+
+    async function pushAdminDataToCloud(showFeedback = false) {
+      if (getCloudMode() === 'local' || currentSession.role !== 'admin') return;
+      updateCloudStatusUI('saving');
+      try {
+        const res = await callCloudBackend('saveAll', {
+          username: currentSession.username,
+          password: currentSession.password,
+          data: appData
+        });
+        if (res && res.ok) {
+          updateCloudStatusUI('saved');
+          if (showFeedback) showToast('บันทึกข้อมูลขึ้น Google Sheets เรียบร้อยแล้วค่ะ ☁️✨');
+        } else {
+          updateCloudStatusUI('error');
+          showToast(res?.error || 'บันทึกขึ้น Google Sheets ไม่สำเร็จค่ะ', 'error');
+        }
+      } catch (err) {
+        console.error('Cloud save error:', err);
+        updateCloudStatusUI('error');
+        if (showFeedback) showToast('ไม่สามารถเชื่อมต่อ Google Sheets ได้ค่ะ', 'error');
+      }
+    }
+
+    async function loadInitialCloudConfig() {
+      if (getCloudMode() === 'local') return;
+      try {
+        const res = await callCloudBackend('getPublicConfig');
+        if (res && res.ok && res.config) {
+          appData.appName = res.config.appName || appData.appName;
+          appData.appSubtitle = res.config.appSubtitle || appData.appSubtitle;
+          appData.appIcon = res.config.appIcon || null;
+          if (Array.isArray(res.config.gradeScale) && res.config.gradeScale.length > 0) {
+            appData.gradeScale = res.config.gradeScale;
+          }
+          applyProfileUI();
+          updateCloudStatusUI('saved');
+        }
+      } catch (err) {
+        console.warn('Initial cloud config fetch skipped:', err);
+      }
+    }
+
+    async function saveGasUrlConfig() {
+      const url = document.getElementById('input-gas-url').value.trim();
+      if (!url || !url.startsWith('http')) {
+        showToast('กรุณาวางลิงก์ Web App URL ที่ขึ้นต้นด้วย https:// ค่ะ', 'error');
+        return;
+      }
+      localStorage.setItem(GAS_URL_STORAGE_KEY, url);
+      updateCloudStatusUI('saving');
+      try {
+        const res = await callCloudBackend('getPublicConfig');
+        if (res && res.ok) {
+          if (res.config) {
+            appData.appName = res.config.appName || appData.appName;
+            appData.appSubtitle = res.config.appSubtitle || appData.appSubtitle;
+            appData.appIcon = res.config.appIcon || null;
+            applyProfileUI();
+          }
+          updateCloudStatusUI('saved');
+          showToast('เชื่อมต่อ Google Sheets สำเร็จแล้วค่ะ ☁️✨');
+          closeModal('modal-cloud');
+        } else {
+          throw new Error(res?.error || 'การตอบกลับไม่ถูกต้อง');
+        }
+      } catch (err) {
+        updateCloudStatusUI('error');
+        showToast(err.message || 'เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบลิงก์และสิทธิ์การเข้าถึงเป็น "ทุกคน" ค่ะ', 'error');
+      }
+    }
+
+    function restoreDefaultGasUrl() {
+      localStorage.removeItem(GAS_URL_STORAGE_KEY);
+      const urlInput = document.getElementById('input-gas-url');
+      if (urlInput) urlInput.value = DEFAULT_GAS_URL;
+      saveGasUrlConfig();
+    }
+
+    function clearGasUrlConfig() {
+      localStorage.setItem(GAS_URL_STORAGE_KEY, 'OFFLINE');
+      document.getElementById('input-gas-url').value = '';
+      updateCloudStatusUI('idle');
+      showToast('สลับเป็นโหมดบันทึกในเครื่องเรียบร้อยแล้วค่ะ 💾');
+    }
+
+    async function syncPushToCloudNow() {
+      await pushAdminDataToCloud(true);
+    }
+
+    async function syncPullFromCloudNow() {
+      if (getCloudMode() === 'local' || currentSession.role !== 'admin') return;
+      updateCloudStatusUI('saving');
+      try {
+        const res = await callCloudBackend('getAdminData', {
+          username: currentSession.username,
+          password: currentSession.password
+        });
+        if (res && res.ok && res.data) {
+          applyLoadedAppData(res.data);
+          saveLocalOnly();
+          applyProfileUI();
+          renderClassSelector();
+          renderAll();
+          updateCloudStatusUI('saved');
+          closeModal('modal-cloud');
+          showToast('โหลดข้อมูลล่าสุดจาก Google Sheets เรียบร้อยแล้วค่ะ 🔄✨');
+        } else {
+          updateCloudStatusUI('error');
+          showToast(res?.error || 'โหลดข้อมูลไม่สำเร็จค่ะ', 'error');
+        }
+      } catch (err) {
+        updateCloudStatusUI('error');
+        showToast('ไม่สามารถโหลดข้อมูลจาก Google Sheets ได้ค่ะ', 'error');
+      }
+    }
+
+    async function refreshStudentPortalFromCloud() {
+      if (getCloudMode() === 'local' || currentSession.role !== 'student') return;
+      try {
+        showToast('กำลังอัปเดตคะแนนล่าสุด... 🔄');
+        const res = await callCloudBackend('login', {
+          username: currentSession.studentCode,
+          password: currentSession.password
+        });
+        if (res && res.ok && res.role === 'student' && res.data) {
+          applyLoadedAppData(res.data);
+          applyProfileUI();
+          renderStudentPortal();
+          showToast('อัปเดตคะแนนล่าสุดเรียบร้อยแล้วค่ะ ✨');
+        }
+      } catch (err) {
+        showToast('ไม่สามารถเชื่อมต่อ Google Sheets ได้ค่ะ', 'error');
+      }
+    }
+
+    // ==================== LOCAL STORAGE HELPERS ====================
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          appData = getDefaultData();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.classes) || parsed.classes.length === 0) {
+          appData = getDefaultData();
+          return;
+        }
+        applyLoadedAppData(parsed);
+      } catch (err) {
+        console.error('Load data error:', err);
+        appData = getDefaultData();
+      }
+    }
+
+    function applyLoadedAppData(parsed) {
+      const defaults = getDefaultData();
+      appData = {
+        appName: parsed.appName || defaults.appName,
+        appSubtitle: parsed.appSubtitle || defaults.appSubtitle,
+        appIcon: parsed.appIcon || null,
+        gradeScale: Array.isArray(parsed.gradeScale) && parsed.gradeScale.length > 0
+          ? parsed.gradeScale
+          : JSON.parse(JSON.stringify(DEFAULT_GRADE_SCALE)),
+        activeClassId: parsed.activeClassId || parsed.classes[0].id,
+        classes: parsed.classes
+      };
+
+      // Ensure student fields exist for backward compatibility
+      appData.classes.forEach(cls => {
+        if (!Array.isArray(cls.columns)) cls.columns = [];
+        if (!Array.isArray(cls.students)) cls.students = [];
+        cls.students.forEach((stu, idx) => {
+          if (!stu.id) stu.id = generateId('stu');
+          if (!stu.studentCode) stu.studentCode = String(67001 + idx);
+          if (!stu.password) stu.password = stu.studentCode;
+          if (stu.gradeLevel === undefined) stu.gradeLevel = 'ป.5';
+          if (stu.room === undefined) stu.room = '1';
+          if (!stu.scores || typeof stu.scores !== 'object') stu.scores = {};
+        });
+      });
+    }
+
+    function saveLocalOnly() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (err) {
+        console.error('Save data error:', err);
+        showToast('พื้นที่จัดเก็บในเบราว์เซอร์เต็ม แนะนำให้สำรองไฟล์ (.json) หรือลดขนาดรูปภาพค่ะ', 'error');
+      }
+    }
+
+    function saveData() {
+      saveLocalOnly();
+      if (currentSession.role === 'admin' && getCloudMode() !== 'local') {
+        scheduleCloudSave();
+      }
+    }
+
+    function resizeImageToDataURL(file, maxSize, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width;
+          let h = img.height;
+          if (w > h) {
+            if (w > maxSize) {
+              h = Math.round((h * maxSize) / w);
+              w = maxSize;
+            }
+          } else {
+            if (h > maxSize) {
+              w = Math.round((w * maxSize) / h);
+              h = maxSize;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.onerror = () => showToast('ไม่สามารถอ่านไฟล์รูปภาพได้ค่ะ', 'error');
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 150);
+    }
+
+    // ==================== PROFILE & BRANDING UI ====================
+    function renderIconIntoElement(el, iconDataUrl) {
+      if (!el) return;
+      if (iconDataUrl) {
+        el.innerHTML = `<img src="${iconDataUrl}" alt="App Icon" class="w-full h-full object-cover">`;
+      } else {
+        el.innerHTML = '🎀';
+      }
+    }
+
+    function applyProfileUI() {
+      const title = appData.appName || 'สมุดเก็บคะแนน ครูนุ่น';
+      const subtitle = appData.appSubtitle || 'ระบบเก็บคะแนนและตัดเกรดสุดน่ารัก ✨';
+      const iconUrl = pendingIconDataUrl !== undefined ? pendingIconDataUrl : appData.appIcon;
+
+      document.title = title;
+
+      ['login-app-title', 'header-app-title', 'student-header-app-title'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = title;
+      });
+      ['login-app-subtitle', 'header-app-subtitle', 'student-header-app-subtitle'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = subtitle;
+      });
+
+      renderIconIntoElement(document.getElementById('login-app-icon'), appData.appIcon);
+      renderIconIntoElement(document.getElementById('header-app-icon'), appData.appIcon);
+      renderIconIntoElement(document.getElementById('student-header-app-icon'), appData.appIcon);
+      renderIconIntoElement(document.getElementById('preview-app-icon'), iconUrl);
+
+      const fav = document.getElementById('app-favicon');
+      if (fav) {
+        if (appData.appIcon) {
+          fav.href = appData.appIcon;
+        } else {
+          fav.href = 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎀</text></svg>';
+        }
+      }
+    }
+
+    function handleIconUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      resizeImageToDataURL(file, 220, (dataUrl) => {
+        pendingIconDataUrl = dataUrl;
+        renderIconIntoElement(document.getElementById('preview-app-icon'), dataUrl);
+        showToast('อัปโหลดรูปไอคอนแล้ว กด "บันทึกข้อมูล" เพื่อยืนยันค่ะ 🖼️');
+      });
+      event.target.value = '';
+    }
+
+    function resetAppIcon() {
+      pendingIconDataUrl = null;
+      renderIconIntoElement(document.getElementById('preview-app-icon'), null);
+      showToast('คืนค่าไอคอนเดิมแล้ว กด "บันทึกข้อมูล" เพื่อยืนยันค่ะ 🎀');
+    }
+
+    function saveAppProfile() {
+      const newTitle = document.getElementById('input-app-title').value.trim();
+      const newSubtitle = document.getElementById('input-app-subtitle').value.trim();
+      appData.appName = newTitle || 'สมุดเก็บคะแนน ครูนุ่น';
+      appData.appSubtitle = newSubtitle || 'ระบบเก็บคะแนนและตัดเกรดสุดน่ารัก ✨';
+      if (pendingIconDataUrl !== undefined) {
+        appData.appIcon = pendingIconDataUrl;
+        pendingIconDataUrl = undefined;
+      }
+      saveData();
+      applyProfileUI();
+      closeModal('modal-profile');
+      showToast('บันทึกชื่อแอพ ข้อความ และไอคอนเรียบร้อยแล้วค่ะ 🎀');
+    }
+
+    // ==================== AUTHENTICATION ====================
+    async function handleLogin(event) {
+      event.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value.trim();
+      const errorEl = document.getElementById('login-error');
+      const submitBtn = document.getElementById('btn-login-submit');
+      errorEl.classList.add('hidden');
+
+      // Online Mode (Google Apps Script / Google Sheets)
+      if (getCloudMode() !== 'local') {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'กำลังเข้าสู่ระบบ... ⏳';
+        try {
+          const res = await callCloudBackend('login', { username, password });
+          if (res && res.ok && res.role === 'admin') {
+            applyLoadedAppData(res.data);
+            saveLocalOnly();
+            applyProfileUI();
+            currentSession = { role: 'admin', username, password, studentCode: null, selectedClassId: null };
+            document.getElementById('login-password').value = '';
+            updateCloudStatusUI('saved');
+            showView('admin');
+            showToast('ยินดีต้อนรับครูนุ่นเข้าสู่ระบบ (เชื่อมต่อ Google Sheets แล้ว) 🎀☁️');
+            return;
+          }
+          if (res && res.ok && res.role === 'student') {
+            applyLoadedAppData(res.data);
+            applyProfileUI();
+            currentSession = {
+              role: 'student',
+              username: res.studentCode,
+              password,
+              studentCode: res.studentCode,
+              selectedClassId: res.data.classes[0]?.id || null
+            };
+            document.getElementById('login-password').value = '';
+            updateCloudStatusUI('saved');
+            showView('student');
+            const firstStu = res.data.classes[0]?.students[0];
+            showToast(`ยินดีต้อนรับ ${firstStu?.nickname || firstStu?.name || ''} ✨`);
+            return;
+          }
+          errorEl.textContent = res?.error || 'รหัสนักเรียน หรือ รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้งค่ะ';
+          errorEl.classList.remove('hidden');
+        } catch (err) {
+          errorEl.textContent = 'ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาลองใหม่อีกครั้งค่ะ';
+          errorEl.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'เข้าสู่ระบบ ✨';
+        }
+        return;
+      }
+
+      // Offline Local Mode
+      // 1. Check Admin Login (case-insensitive username: krunoon / Krunoon)
+      if (username.toLowerCase() === ADMIN_USER.toLowerCase() && password === ADMIN_PASS) {
+        currentSession = { role: 'admin', username, password, studentCode: null, selectedClassId: null };
+        document.getElementById('login-password').value = '';
+        showView('admin');
+        showToast('ยินดีต้อนรับครูนุ่นเข้าสู่ระบบค่ะ 🎀');
+        return;
+      }
+
+      // 2. Check Student Login
+      const studentMatches = findStudentEntriesByCredentials(username, password);
+      if (studentMatches.length > 0) {
+        currentSession = {
+          role: 'student',
+          username: studentMatches[0].stu.studentCode,
+          password,
+          studentCode: studentMatches[0].stu.studentCode,
+          selectedClassId: studentMatches[0].cls.id
+        };
+        document.getElementById('login-password').value = '';
+        showView('student');
+        showToast(`ยินดีต้อนรับ ${studentMatches[0].stu.nickname || studentMatches[0].stu.name} ✨`);
+        return;
+      }
+
+      // 3. Invalid credentials
+      errorEl.textContent = 'รหัสนักเรียน หรือ รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้งค่ะ';
+      errorEl.classList.remove('hidden');
+    }
+
+    function logout() {
+      currentSession = { role: null, username: null, password: null, studentCode: null, selectedClassId: null };
+      document.getElementById('login-username').value = '';
+      document.getElementById('login-password').value = '';
+      document.getElementById('login-error').classList.add('hidden');
+      if (getCloudMode() === 'local') {
+        loadData();
+      }
+      applyProfileUI();
+      showView('login');
+      showToast('ออกจากระบบเรียบร้อยแล้วค่ะ 👋');
+    }
+
+    // ==================== CORE DATA & CALCULATION HELPERS ====================
+    function getActiveClass() {
+      let cls = appData.classes.find(c => c.id === appData.activeClassId);
+      if (!cls && appData.classes.length > 0) {
+        cls = appData.classes[0];
+        appData.activeClassId = cls.id;
+      }
+      return cls;
+    }
+
+    // ==================== ROOM SEPARATION HELPERS ====================
+    function makeRoomKey(gradeLevel, room) {
+      const g = String(gradeLevel || '').trim();
+      const r = String(room || '').trim();
+      return `${g}|||${r}`;
+    }
+
+    function parseRoomKey(roomKey) {
+      if (!roomKey || roomKey === 'ALL') return { gradeLevel: '', room: '' };
+      const parts = String(roomKey).split('|||');
+      return { gradeLevel: parts[0] || '', room: parts[1] || '' };
+    }
+
+    function formatRoomLabel(gradeLevel, room) {
+      const g = String(gradeLevel || '').trim();
+      const r = String(room || '').trim();
+      if (g && r) return `${g} ห้อง ${r}`;
+      if (g) return g;
+      if (r) return `ห้อง ${r}`;
+      return 'ไม่ระบุห้อง';
+    }
+
+    function formatRoomFileSuffix(roomKey) {
+      if (!roomKey || roomKey === 'ALL') return 'ทุกห้อง';
+      const { gradeLevel, room } = parseRoomKey(roomKey);
+      return formatRoomLabel(gradeLevel, room).replace(/[\s/\\:*?"<>|]+/g, '_');
+    }
+
+    function getUniqueRoomKeys(cls) {
+      if (!cls || !Array.isArray(cls.students)) return [];
+      const keySet = new Set();
+      cls.students.forEach(stu => {
+        keySet.add(makeRoomKey(stu.gradeLevel, stu.room));
+      });
+      return Array.from(keySet).sort((a, b) => {
+        const pa = parseRoomKey(a);
+        const pb = parseRoomKey(b);
+        return formatRoomLabel(pa.gradeLevel, pa.room).localeCompare(
+          formatRoomLabel(pb.gradeLevel, pb.room),
+          'th',
+          { numeric: true }
+        );
+      });
+    }
+
+    function getStudentsInRoom(cls, roomKey) {
+      if (!cls || !Array.isArray(cls.students)) return [];
+      if (!roomKey || roomKey === 'ALL') return [...cls.students];
+      return cls.students.filter(stu => makeRoomKey(stu.gradeLevel, stu.room) === roomKey);
+    }
+
+    function renderRoomFilterOptions() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const roomKeys = getUniqueRoomKeys(cls);
+
+      if (activeRoomFilter !== 'ALL' && !roomKeys.includes(activeRoomFilter)) {
+        activeRoomFilter = 'ALL';
+      }
+
+      const optionsHtml = [
+        `<option value="ALL">ทุกห้อง (${cls.students.length} คน)</option>`,
+        ...roomKeys.map(key => {
+          const { gradeLevel, room } = parseRoomKey(key);
+          const count = getStudentsInRoom(cls, key).length;
+          return `<option value="${escapeHtml(key)}">${escapeHtml(formatRoomLabel(gradeLevel, room))} (${count} คน)</option>`;
+        })
+      ].join('');
+
+      ['room-filter-select', 'stu-io-room-select', 'io-room-select'].forEach(id => {
+        const select = document.getElementById(id);
+        if (!select) return;
+        const prevVal = id === 'room-filter-select' ? activeRoomFilter : (select.value || activeRoomFilter);
+        select.innerHTML = optionsHtml;
+        if (prevVal === 'ALL' || roomKeys.includes(prevVal)) {
+          select.value = prevVal;
+        } else {
+          select.value = 'ALL';
+        }
+      });
+    }
+
+    function onRoomFilterChange(roomKey) {
+      activeRoomFilter = roomKey || 'ALL';
+      updateSummaryStats();
+      renderStudentViews();
+    }
+
+    function calculateMaxTotal(columns) {
+      return (columns || []).reduce((sum, col) => sum + (Number(col.max) || 0), 0);
+    }
+
+    function calculateStudentTotal(student, columns) {
+      const total = (columns || []).reduce((sum, col) => {
+        const val = student.scores && student.scores[col.id] !== undefined && student.scores[col.id] !== ''
+          ? Number(student.scores[col.id])
+          : 0;
+        return sum + (isNaN(val) ? 0 : val);
+      }, 0);
+      return Math.round(total * 100) / 100;
+    }
+
+    function calculateGradeInfo(totalScore, maxTotal) {
+      const percent = maxTotal > 0 ? (totalScore / maxTotal) * 100 : 0;
+      const sortedScale = [...appData.gradeScale].sort((a, b) => Number(b.min) - Number(a.min));
+      for (const item of sortedScale) {
+        if (percent >= Number(item.min)) {
+          return { ...item, percent: Math.round(percent * 10) / 10 };
+        }
+      }
+      const fallback = sortedScale[sortedScale.length - 1] || DEFAULT_GRADE_SCALE[DEFAULT_GRADE_SCALE.length - 1];
+      return { ...fallback, percent: Math.round(percent * 10) / 10 };
+    }
+
+    // ==================== CLASSROOM MANAGEMENT ====================
+    function renderClassSelector() {
+      const select = document.getElementById('class-selector');
+      if (!select) return;
+      select.innerHTML = appData.classes.map(cls =>
+        `<option value="${escapeHtml(cls.id)}" ${cls.id === appData.activeClassId ? 'selected' : ''}>${escapeHtml(cls.name)}</option>`
+      ).join('');
+    }
+
+    function switchClass(classId) {
+      appData.activeClassId = classId;
+      activeRoomFilter = 'ALL';
+      saveData();
+      renderAll();
+    }
+
+    function renderClassesManager() {
+      const list = document.getElementById('classes-list');
+      if (!list) return;
+      list.innerHTML = appData.classes.map(cls => `
+        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl border ${cls.id === appData.activeClassId ? 'bg-amber-50/70 border-amber-300' : 'bg-gray-50/70 border-gray-200'}">
+          <div class="flex-1 min-w-0">
+            <input type="text" value="${escapeHtml(cls.name)}" onchange="renameClass('${cls.id}', this.value)" class="w-full bg-white/80 px-2.5 py-1.5 rounded-xl border border-amber-200 text-sm font-semibold text-pastel-brown focus:outline-none focus:ring-2 focus:ring-amber-300">
+            <p class="text-[11px] text-gray-400 mt-1">นักเรียน ${cls.students.length} คน • ${cls.columns.length} ช่องคะแนน</p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            ${cls.id !== appData.activeClassId
+              ? `<button onclick="selectClassFromModal('${cls.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-white text-xs font-semibold">เลือก</button>`
+              : `<span class="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-700 text-xs font-semibold">ใช้งานอยู่</span>`
+            }
+            ${appData.classes.length > 1
+              ? `<button onclick="confirmDeleteClass('${cls.id}')" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs" title="ลบวิชา">🗑️</button>`
+              : ''
+            }
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function createNewClass() {
+      const input = document.getElementById('input-new-class');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('กรุณากรอกชื่อวิชาหรือกลุ่มเรียนค่ะ', 'error');
+        return;
+      }
+      const newCls = {
+        id: generateId('cls'),
+        name,
+        columns: [
+          { id: generateId('col'), name: 'เก็บคะแนน 1', max: 20 },
+          { id: generateId('col'), name: 'เก็บคะแนน 2', max: 20 },
+          { id: generateId('col'), name: 'จิตพิสัย/ชิ้นงาน', max: 20 },
+          { id: generateId('col'), name: 'สอบกลางภาค', max: 20 },
+          { id: generateId('col'), name: 'สอบปลายภาค', max: 20 }
+        ],
+        students: []
+      };
+      appData.classes.push(newCls);
+      appData.activeClassId = newCls.id;
+      activeRoomFilter = 'ALL';
+      input.value = '';
+      saveData();
+      renderClassSelector();
+      renderClassesManager();
+      renderAll();
+      showToast(`เพิ่มวิชา "${name}" เรียบร้อยแล้วค่ะ 🏫`);
+    }
+
+    function renameClass(classId, newName) {
+      const trimmed = newName.trim();
+      if (!trimmed) return;
+      const cls = appData.classes.find(c => c.id === classId);
+      if (!cls) return;
+      cls.name = trimmed;
+      saveData();
+      renderClassSelector();
+      showToast('เปลี่ยนชื่อวิชาเรียบร้อยแล้วค่ะ ✏️');
+    }
+
+    function selectClassFromModal(classId) {
+      switchClass(classId);
+      renderClassSelector();
+      renderClassesManager();
+    }
+
+    function confirmDeleteClass(classId) {
+      const cls = appData.classes.find(c => c.id === classId);
+      if (!cls || appData.classes.length <= 1) return;
+      openConfirmModal(
+        'ลบวิชา/กลุ่มเรียน?',
+        `ต้องการลบ "${cls.name}" และคะแนนนักเรียนทั้งหมดในวิชานี้ใช่ไหมคะ?`,
+        () => {
+          appData.classes = appData.classes.filter(c => c.id !== classId);
+          if (appData.activeClassId === classId) {
+            appData.activeClassId = appData.classes[0].id;
+            activeRoomFilter = 'ALL';
+          }
+          saveData();
+          renderClassSelector();
+          renderClassesManager();
+          renderAll();
+          showToast('ลบวิชาเรียบร้อยแล้วค่ะ 🗑️');
+        }
+      );
+    }
+
+    // ==================== SCORE COLUMNS MANAGEMENT ====================
+    function renderColumnsEditor() {
+      const container = document.getElementById('columns-list');
+      if (!container) return;
+      container.innerHTML = tempColumns.map((col, idx) => `
+        <div class="flex items-center gap-2 bg-sky-50/50 p-2.5 rounded-2xl border border-sky-100">
+          <span class="w-6 text-center text-xs font-bold text-sky-400">${idx + 1}</span>
+          <input type="text" value="${escapeHtml(col.name)}" oninput="updateTempCol(${idx}, 'name', this.value)" placeholder="ชื่อช่องคะแนน" class="flex-1 px-3 py-2 rounded-xl bg-white border border-sky-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-300">
+          <div class="flex items-center gap-1 shrink-0">
+            <span class="text-xs text-gray-400">เต็ม</span>
+            <input type="number" min="1" max="1000" value="${col.max}" oninput="updateTempCol(${idx}, 'max', this.value)" class="w-16 px-2 py-2 rounded-xl bg-white border border-sky-200 text-sm text-center font-semibold text-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-300">
+          </div>
+          <button onclick="removeColumnRow(${idx})" class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs shrink-0" title="ลบช่องนี้">🗑️</button>
+        </div>
+      `).join('');
+      updateModalColumnsTotal();
+    }
+
+    function updateTempCol(idx, field, val) {
+      if (!tempColumns[idx]) return;
+      if (field === 'max') {
+        tempColumns[idx].max = Math.max(0, Number(val) || 0);
+        updateModalColumnsTotal();
+      } else {
+        tempColumns[idx].name = val;
+      }
+    }
+
+    function updateModalColumnsTotal() {
+      const total = calculateMaxTotal(tempColumns);
+      const el = document.getElementById('modal-columns-total');
+      if (el) el.textContent = `${total} คะแนน`;
+    }
+
+    function addColumnRow() {
+      tempColumns.push({
+        id: generateId('col'),
+        name: `เก็บคะแนน ${tempColumns.length + 1}`,
+        max: 10
+      });
+      renderColumnsEditor();
+    }
+
+    function removeColumnRow(idx) {
+      if (tempColumns.length <= 1) {
+        showToast('ต้องมีช่องเก็บคะแนนอย่างน้อย 1 ช่องค่ะ', 'error');
+        return;
+      }
+      tempColumns.splice(idx, 1);
+      renderColumnsEditor();
+    }
+
+    function saveColumns() {
+      const cleaned = tempColumns
+        .map(c => ({
+          id: c.id || generateId('col'),
+          name: (c.name || '').trim() || 'ช่องคะแนน',
+          max: Math.max(1, Number(c.max) || 10)
+        }));
+      if (cleaned.length === 0) {
+        showToast('กรุณาเพิ่มช่องคะแนนอย่างน้อย 1 ช่องค่ะ', 'error');
+        return;
+      }
+      const cls = getActiveClass();
+      cls.columns = cleaned;
+      // Clamp existing scores to new max values
+      cls.students.forEach(stu => {
+        if (!stu.scores) stu.scores = {};
+        cleaned.forEach(col => {
+          if (stu.scores[col.id] !== undefined && stu.scores[col.id] !== '') {
+            stu.scores[col.id] = Math.min(col.max, Math.max(0, Number(stu.scores[col.id]) || 0));
+          }
+        });
+      });
+      saveData();
+      renderAll();
+      closeModal('modal-columns');
+      showToast('บันทึกการตั้งค่าช่องคะแนนเรียบร้อยแล้วค่ะ 📊');
+    }
+
+    // ==================== GRADE SCALE MANAGEMENT ====================
+    function renderGradeScaleEditor() {
+      const container = document.getElementById('grade-scale-editor');
+      if (!container) return;
+      container.innerHTML = appData.gradeScale.map((item, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-purple-50/50 border border-purple-100">
+          <div class="flex items-center gap-2">
+            <span class="w-10 text-center py-1 rounded-xl border text-xs font-bold ${item.badgeClass}">${escapeHtml(item.grade)}</span>
+            <span class="text-xs sm:text-sm text-gray-600 font-medium">${escapeHtml(item.label)}</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-gray-400">ตั้งแต่</span>
+            <input type="number" id="grade-min-${idx}" min="0" max="100" value="${item.min}" ${item.grade === '0' ? 'readonly' : ''} class="w-16 px-2 py-1.5 rounded-xl bg-white border border-purple-200 text-sm text-center font-semibold text-purple-700 ${item.grade === '0' ? 'opacity-60' : ''}">
+            <span class="text-xs text-gray-400">%</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function resetGradeScaleDefault() {
+      appData.gradeScale = JSON.parse(JSON.stringify(DEFAULT_GRADE_SCALE));
+      renderGradeScaleEditor();
+      showToast('คืนค่าเกณฑ์ตัดเกรดมาตรฐานแล้ว กดบันทึกเพื่อใช้งานค่ะ 🎯');
+    }
+
+    function saveGradeScale() {
+      appData.gradeScale.forEach((item, idx) => {
+        const input = document.getElementById(`grade-min-${idx}`);
+        if (input && item.grade !== '0') {
+          item.min = Math.min(100, Math.max(0, Number(input.value) || 0));
+        }
+      });
+      saveData();
+      renderAll();
+      closeModal('modal-grades');
+      showToast('บันทึกเกณฑ์การตัดเกรดเรียบร้อยแล้วค่ะ 🎯');
+    }
+
+    // ==================== STUDENT ADD / EDIT / DELETE ====================
+    function switchStudentTab(tab) {
+      studentModalTab = tab;
+      const singleForm = document.getElementById('form-student-single');
+      const bulkForm = document.getElementById('form-student-bulk');
+      const ioForm = document.getElementById('form-student-io');
+      const btnSingle = document.getElementById('tab-single');
+      const btnBulk = document.getElementById('tab-bulk');
+      const btnIo = document.getElementById('tab-io');
+      const btnSave = document.getElementById('btn-save-student');
+
+      const activeTabClass = 'py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold bg-white text-rose-600 shadow-sm transition';
+      const inactiveTabClass = 'py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold text-gray-500 transition';
+
+      singleForm.classList.add('hidden');
+      bulkForm.classList.add('hidden');
+      ioForm.classList.add('hidden');
+      btnSingle.className = inactiveTabClass;
+      btnBulk.className = inactiveTabClass;
+      btnIo.className = inactiveTabClass;
+
+      if (tab === 'single') {
+        singleForm.classList.remove('hidden');
+        btnSingle.className = activeTabClass;
+        btnSave.classList.remove('hidden');
+      } else if (tab === 'bulk') {
+        bulkForm.classList.remove('hidden');
+        btnBulk.className = activeTabClass;
+        btnSave.classList.remove('hidden');
+      } else {
+        ioForm.classList.remove('hidden');
+        btnIo.className = activeTabClass;
+        btnSave.classList.add('hidden');
+        renderRoomFilterOptions();
+        const stuRoomSelect = document.getElementById('stu-io-room-select');
+        if (stuRoomSelect) stuRoomSelect.value = activeRoomFilter;
+      }
+    }
+
+    function openAddStudentModal() {
+      const cls = getActiveClass();
+      const visibleStudents = getStudentsInRoom(cls, activeRoomFilter);
+      const nextNo = visibleStudents.length > 0
+        ? Math.max(...visibleStudents.map(s => Number(s.no) || 0)) + 1
+        : 1;
+      const allCount = cls.students.length;
+      const suggestedCode = String(67000 + Math.max(allCount + 1, nextNo));
+
+      const selectedRoomInfo = activeRoomFilter !== 'ALL' ? parseRoomKey(activeRoomFilter) : null;
+      const defaultGrade = selectedRoomInfo ? selectedRoomInfo.gradeLevel : (cls.students[0]?.gradeLevel || 'ป.5');
+      const defaultRoom = selectedRoomInfo ? selectedRoomInfo.room : (cls.students[0]?.room || '1');
+
+      document.getElementById('modal-student-title').textContent = '👧🏻 เพิ่มนักเรียน / นำเข้า-ส่งออก';
+      document.getElementById('student-add-tabs').classList.remove('hidden');
+      document.getElementById('edit-student-id').value = '';
+      document.getElementById('input-student-code').value = suggestedCode;
+      document.getElementById('input-student-password').value = suggestedCode;
+      document.getElementById('input-student-name').value = '';
+      document.getElementById('input-student-nickname').value = '';
+      document.getElementById('input-student-gradelevel').value = defaultGrade;
+      document.getElementById('input-student-room').value = defaultRoom;
+      document.getElementById('input-bulk-gradelevel').value = defaultGrade;
+      document.getElementById('input-bulk-room').value = defaultRoom;
+      document.getElementById('input-student-no').value = nextNo;
+      document.getElementById('input-student-bulk').value = '';
+      document.getElementById('stu-io-import-grade').value = selectedRoomInfo ? selectedRoomInfo.gradeLevel : '';
+      document.getElementById('stu-io-import-room').value = selectedRoomInfo ? selectedRoomInfo.room : '';
+      renderRoomFilterOptions();
+      switchStudentTab('single');
+      openModal('modal-student');
+    }
+
+    function openEditStudentModal(studentId) {
+      const cls = getActiveClass();
+      const stu = cls.students.find(s => s.id === studentId);
+      if (!stu) return;
+
+      document.getElementById('modal-student-title').textContent = '✏️ แก้ไขข้อมูลนักเรียน';
+      document.getElementById('student-add-tabs').classList.add('hidden');
+      switchStudentTab('single');
+
+      document.getElementById('edit-student-id').value = stu.id;
+      document.getElementById('input-student-code').value = stu.studentCode || '';
+      document.getElementById('input-student-password').value = stu.password || stu.studentCode || '';
+      document.getElementById('input-student-name').value = stu.name || '';
+      document.getElementById('input-student-nickname').value = stu.nickname || '';
+      document.getElementById('input-student-gradelevel').value = stu.gradeLevel || '';
+      document.getElementById('input-student-room').value = stu.room || '';
+      document.getElementById('input-student-no').value = stu.no || 1;
+      openModal('modal-student');
+    }
+
+    function saveStudent() {
+      const cls = getActiveClass();
+      const editId = document.getElementById('edit-student-id').value;
+
+      if (studentModalTab === 'bulk' && !editId) {
+        const rawText = document.getElementById('input-student-bulk').value;
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length === 0) {
+          showToast('กรุณากรอกรายชื่อนักเรียนอย่างน้อย 1 คนค่ะ', 'error');
+          return;
+        }
+
+        const bulkGrade = document.getElementById('input-bulk-gradelevel').value.trim() || 'ป.5';
+        const bulkRoom = document.getElementById('input-bulk-room').value.trim() || '1';
+        const roomKey = makeRoomKey(bulkGrade, bulkRoom);
+        const existingInRoom = getStudentsInRoom(cls, roomKey);
+        let nextNo = existingInRoom.length > 0
+          ? Math.max(...existingInRoom.map(s => Number(s.no) || 0)) + 1
+          : 1;
+
+        let addedCount = 0;
+        lines.forEach(line => {
+          const parts = line.split(',').map(p => p.trim());
+          let studentCode = '';
+          let name = '';
+          if (parts.length >= 2) {
+            studentCode = parts[0];
+            name = parts.slice(1).join(' ');
+          } else {
+            studentCode = String(67000 + cls.students.length + 1);
+            name = parts[0];
+          }
+          if (!name) return;
+          cls.students.push({
+            id: generateId('stu'),
+            studentCode,
+            password: studentCode,
+            no: nextNo++,
+            gradeLevel: bulkGrade,
+            room: bulkRoom,
+            nickname: '',
+            name,
+            avatar: null,
+            scores: {}
+          });
+          addedCount++;
+        });
+
+        saveData();
+        renderAll();
+        closeModal('modal-student');
+        showToast(`เพิ่มนักเรียน ${addedCount} คนเรียบร้อยแล้วค่ะ 🎉`);
+        return;
+      }
+
+      // Single add / edit
+      const studentCode = document.getElementById('input-student-code').value.trim();
+      const password = document.getElementById('input-student-password').value.trim() || studentCode;
+      const name = document.getElementById('input-student-name').value.trim();
+      const nickname = document.getElementById('input-student-nickname').value.trim();
+      const gradeLevel = document.getElementById('input-student-gradelevel').value.trim();
+      const room = document.getElementById('input-student-room').value.trim();
+      const no = Number(document.getElementById('input-student-no').value) || 1;
+
+      if (!studentCode || !name) {
+        showToast('กรุณากรอกรหัสนักเรียนและชื่อ-นามสกุลค่ะ', 'error');
+        return;
+      }
+
+      if (editId) {
+        const stu = cls.students.find(s => s.id === editId);
+        if (stu) {
+          stu.studentCode = studentCode;
+          stu.password = password;
+          stu.name = name;
+          stu.nickname = nickname;
+          stu.gradeLevel = gradeLevel;
+          stu.room = room;
+          stu.no = no;
+        }
+        showToast('แก้ไขข้อมูลนักเรียนเรียบร้อยแล้วค่ะ ✏️');
+      } else {
+        const duplicate = cls.students.some(
+          s => String(s.studentCode || '').trim().toLowerCase() === studentCode.toLowerCase()
+        );
+        if (duplicate) {
+          showToast(`รหัสนักเรียน ${studentCode} มีอยู่ในวิชานี้แล้วค่ะ`, 'error');
+          return;
+        }
+        cls.students.push({
+          id: generateId('stu'),
+          studentCode,
+          password,
+          no,
+          gradeLevel,
+          room,
+          nickname,
+          name,
+          avatar: null,
+          scores: {}
+        });
+        showToast(`เพิ่ม "${name}" เรียบร้อยแล้วค่ะ 🌸`);
+      }
+
+      saveData();
+      renderAll();
+      closeModal('modal-student');
+    }
+
+    function confirmDeleteStudent(studentId) {
+      const cls = getActiveClass();
+      const stu = cls.students.find(s => s.id === studentId);
+      if (!stu) return;
+      openConfirmModal(
+        'ลบรายชื่อนักเรียน?',
+        `ต้องการลบ "${stu.name}" (${stu.studentCode}) และคะแนนทั้งหมดในวิชานี้ใช่ไหมคะ?`,
+        () => {
+          cls.students = cls.students.filter(s => s.id !== studentId);
+          saveData();
+          renderAll();
+          showToast('ลบรายชื่อนักเรียนเรียบร้อยแล้วค่ะ 🗑️');
+        }
+      );
+    }
+
+    function updateScore(studentId, colId, rawValue, inputEl) {
+      const cls = getActiveClass();
+      const stu = cls.students.find(s => s.id === studentId);
+      const col = cls.columns.find(c => c.id === colId);
+      if (!stu || !col) return;
+
+      if (!stu.scores) stu.scores = {};
+      if (rawValue === '' || rawValue === null) {
+        delete stu.scores[colId];
+      } else {
+        let num = Number(rawValue);
+        if (isNaN(num)) num = 0;
+        if (num < 0) num = 0;
+        if (num > col.max) {
+          num = col.max;
+          showToast(`ช่อง "${col.name}" คะแนนเต็ม ${col.max} คะแนนค่ะ`, 'error');
+        }
+        stu.scores[colId] = Math.round(num * 100) / 100;
+        if (inputEl && Number(inputEl.value) !== stu.scores[colId]) {
+          inputEl.value = stu.scores[colId];
+        }
+      }
+
+      saveData();
+
+      // Update live total & grade badges without losing input focus
+      const maxTotal = calculateMaxTotal(cls.columns);
+      const total = calculateStudentTotal(stu, cls.columns);
+      const gradeInfo = calculateGradeInfo(total, maxTotal);
+
+      document.querySelectorAll(`[data-total-for="${studentId}"]`).forEach(el => {
+        el.textContent = total;
+      });
+      document.querySelectorAll(`[data-grade-for="${studentId}"]`).forEach(el => {
+        el.textContent = gradeInfo.grade;
+        el.className = `inline-block min-w-[2.5rem] text-center px-2.5 py-1 rounded-xl border text-xs font-bold ${gradeInfo.badgeClass}`;
+      });
+
+      updateSummaryStats();
+    }
+
+    // ==================== RENDER DASHBOARD & STUDENT VIEWS ====================
+    function renderAll() {
+      renderRoomFilterOptions();
+      updateSummaryStats();
+      renderStudentViews();
+    }
+
+    function updateSummaryStats() {
+      const cls = getActiveClass();
+      if (!cls) return;
+
+      const maxTotal = calculateMaxTotal(cls.columns);
+      const warningBanner = document.getElementById('max-score-warning');
+      if (maxTotal !== 100) {
+        warningBanner.classList.remove('hidden');
+        document.getElementById('warning-max-total').textContent = maxTotal;
+      } else {
+        warningBanner.classList.add('hidden');
+      }
+      const roomSuffix = activeRoomFilter !== 'ALL'
+        ? ` • ${formatRoomLabel(parseRoomKey(activeRoomFilter).gradeLevel, parseRoomKey(activeRoomFilter).room)}`
+        : '';
+      document.getElementById('total-max-badge').textContent = `คะแนนเต็มรวม ${maxTotal}${roomSuffix}`;
+
+      const targetStudents = getStudentsInRoom(cls, activeRoomFilter);
+      const count = targetStudents.length;
+      let sumTotals = 0;
+      let highest = 0;
+      const gradeCounts = { '4': 0, '3.5': 0, '3': 0, '2.5': 0, '2': 0, '1.5': 0, '1': 0, '0': 0 };
+
+      targetStudents.forEach(stu => {
+        const total = calculateStudentTotal(stu, cls.columns);
+        sumTotals += total;
+        if (total > highest) highest = total;
+        const g = calculateGradeInfo(total, maxTotal).grade;
+        if (gradeCounts[g] !== undefined) gradeCounts[g]++;
+      });
+
+      const avg = count > 0 ? (sumTotals / count).toFixed(1) : '0.0';
+
+      document.getElementById('stat-count').textContent = count;
+      document.getElementById('stat-avg').textContent = avg;
+      document.getElementById('stat-max').textContent = highest;
+      document.getElementById('stat-grade4').textContent = gradeCounts['4'] || 0;
+
+      const bar = document.getElementById('grade-summary-bar');
+      bar.innerHTML = appData.gradeScale.map(item => `
+        <div class="rounded-2xl border p-2 text-center ${item.badgeClass}">
+          <div class="text-[11px] font-semibold opacity-80">เกรด ${escapeHtml(item.grade)}</div>
+          <div class="font-cute font-bold text-base sm:text-lg">${gradeCounts[item.grade] || 0}</div>
+        </div>
+      `).join('');
+    }
+
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      const tableWrap = document.getElementById('table-view-container');
+      const cardsWrap = document.getElementById('cards-view-container');
+      const btnTable = document.getElementById('btn-view-table');
+      const btnCards = document.getElementById('btn-view-cards');
+
+      if (mode === 'table') {
+        tableWrap.classList.remove('hidden');
+        cardsWrap.classList.add('hidden');
+        btnTable.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-400 text-white shadow-sm transition';
+        btnCards.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-500 hover:text-rose-500 transition';
+      } else {
+        tableWrap.classList.add('hidden');
+        cardsWrap.classList.remove('hidden');
+        btnCards.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-400 text-white shadow-sm transition';
+        btnTable.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-500 hover:text-rose-500 transition';
+      }
+      renderStudentViews();
+    }
+
+    function getFilteredAndSortedStudents() {
+      const cls = getActiveClass();
+      if (!cls) return [];
+      const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('sort-select')?.value || 'no';
+      let list = getStudentsInRoom(cls, activeRoomFilter);
+
+      if (query) {
+        list = list.filter(s =>
+          (s.name || '').toLowerCase().includes(query) ||
+          (s.nickname || '').toLowerCase().includes(query) ||
+          String(s.studentCode || '').toLowerCase().includes(query) ||
+          String(s.no || '').includes(query) ||
+          formatRoomLabel(s.gradeLevel, s.room).toLowerCase().includes(query)
+        );
+      }
+
+      list.sort((a, b) => {
+        if (sortBy === 'code') {
+          return String(a.studentCode || '').localeCompare(String(b.studentCode || ''), 'th', { numeric: true });
+        }
+        if (sortBy === 'score-desc') {
+          return calculateStudentTotal(b, cls.columns) - calculateStudentTotal(a, cls.columns);
+        }
+        if (sortBy === 'score-asc') {
+          return calculateStudentTotal(a, cls.columns) - calculateStudentTotal(b, cls.columns);
+        }
+        if (sortBy === 'name') {
+          return (a.name || '').localeCompare(b.name || '', 'th');
+        }
+        // Default: by room then no
+        const roomCompare = formatRoomLabel(a.gradeLevel, a.room).localeCompare(
+          formatRoomLabel(b.gradeLevel, b.room), 'th', { numeric: true }
+        );
+        if (roomCompare !== 0) return roomCompare;
+        return (Number(a.no) || 0) - (Number(b.no) || 0);
+      });
+
+      return list;
+    }
+
+    function renderStudentViews() {
+      const cls = getActiveClass();
+      if (!cls) return;
+      const students = getFilteredAndSortedStudents();
+      const maxTotal = calculateMaxTotal(cls.columns);
+
+      // Render Table View
+      const thead = document.getElementById('score-table-head');
+      const tbody = document.getElementById('score-table-body');
+      const emptyState = document.getElementById('empty-state-table');
+
+      thead.innerHTML = `
+        <tr>
+          <th class="py-3 px-3 text-center whitespace-nowrap">เลขที่</th>
+          <th class="py-3 px-3 whitespace-nowrap min-w-[200px]">นักเรียน / รหัส / ห้อง</th>
+          ${cls.columns.map(col => `
+            <th class="py-3 px-2 text-center whitespace-nowrap">
+              <div class="font-semibold">${escapeHtml(col.name)}</div>
+              <div class="text-[11px] font-normal text-pink-400">เต็ม ${col.max}</div>
+            </th>
+          `).join('')}
+          <th class="py-3 px-3 text-center whitespace-nowrap">รวม<div class="text-[11px] font-normal text-pink-400">(${maxTotal})</div></th>
+          <th class="py-3 px-3 text-center whitespace-nowrap">เกรด</th>
+          <th class="py-3 px-3 text-center whitespace-nowrap">จัดการ</th>
+        </tr>
+      `;
+
+      if (students.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        tbody.innerHTML = students.map(stu => {
+          const total = calculateStudentTotal(stu, cls.columns);
+          const gradeInfo = calculateGradeInfo(total, maxTotal);
+          const roomLabel = formatRoomLabel(stu.gradeLevel, stu.room);
+
+          return `
+            <tr class="hover:bg-pink-50/40 transition">
+              <td class="py-2.5 px-3 text-center font-semibold text-rose-500">${stu.no || '-'}</td>
+              <td class="py-2.5 px-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-pink-100 flex items-center justify-center text-sm shrink-0 overflow-hidden border border-pink-200">
+                    ${stu.avatar ? `<img src="${stu.avatar}" alt="avatar" class="w-full h-full object-cover">` : '👧🏻'}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-semibold text-pastel-brown truncate">${escapeHtml(stu.name)} ${stu.nickname ? `<span class="text-xs font-normal text-pink-400">(${escapeHtml(stu.nickname)})</span>` : ''}</div>
+                    <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-gray-400 mt-0.5">
+                      <span class="bg-pink-50 text-rose-500 px-1.5 py-0.5 rounded-md font-medium">🪪 ${escapeHtml(stu.studentCode)}</span>
+                      <span class="bg-sky-50 text-sky-600 px-1.5 py-0.5 rounded-md font-medium">${escapeHtml(roomLabel)}</span>
+                    </div>
+                  </div>
+                </div>
+              </td>
+              ${cls.columns.map(col => {
+                const val = stu.scores && stu.scores[col.id] !== undefined ? stu.scores[col.id] : '';
+                return `
+                  <td class="py-2 px-1.5 text-center">
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="${col.max}"
+                      value="${val}"
+                      placeholder="-"
+                      onchange="updateScore('${stu.id}', '${col.id}', this.value, this)"
+                      class="w-16 px-2 py-1.5 rounded-xl bg-pink-50/40 border border-pink-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-300 text-center text-sm font-semibold text-pastel-brown"
+                    >
+                  </td>
+                `;
+              }).join('')}
+              <td class="py-2.5 px-3 text-center">
+                <span data-total-for="${stu.id}" class="font-cute font-bold text-base text-rose-600">${total}</span>
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                <span data-grade-for="${stu.id}" class="inline-block min-w-[2.5rem] text-center px-2.5 py-1 rounded-xl border text-xs font-bold ${gradeInfo.badgeClass}">${escapeHtml(gradeInfo.grade)}</span>
+              </td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                <button onclick="openEditStudentModal('${stu.id}')" class="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 text-xs mr-1" title="แก้ไขข้อมูล">✏️</button>
+                <button onclick="confirmDeleteStudent('${stu.id}')" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs" title="ลบนักเรียน">🗑️</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Render Cards View
+      const cardsWrap = document.getElementById('cards-view-container');
+      if (students.length === 0) {
+        cardsWrap.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl py-12 px-4 text-center cute-shadow border border-pink-100">
+            <div class="text-4xl mb-2">🌸</div>
+            <p class="font-cute font-bold text-rose-500 text-lg">ไม่พบรายชื่อนักเรียน</p>
+            <p class="text-xs sm:text-sm text-gray-400 mb-4">ลองเปลี่ยนคำค้นหา หรือกดปุ่มเพิ่มนักเรียนได้เลยค่ะ</p>
+            <button onclick="openAddStudentModal()" class="px-5 py-2.5 rounded-2xl bg-rose-400 hover:bg-rose-500 text-white text-sm font-semibold shadow-sm transition">
+              ➕ เพิ่มนักเรียน
+            </button>
+          </div>
+        `;
+      } else {
+        cardsWrap.innerHTML = students.map(stu => {
+          const total = calculateStudentTotal(stu, cls.columns);
+          const gradeInfo = calculateGradeInfo(total, maxTotal);
+          const roomLabel = formatRoomLabel(stu.gradeLevel, stu.room);
+
+          return `
+            <div class="bg-white rounded-3xl p-4 cute-shadow border border-pink-100 flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-2xl bg-pink-100 flex items-center justify-center text-lg shrink-0 overflow-hidden border-2 border-pink-50">
+                    ${stu.avatar ? `<img src="${stu.avatar}" alt="avatar" class="w-full h-full object-cover">` : '👧🏻'}
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="font-bold text-sm text-pastel-brown truncate">${escapeHtml(stu.name)}</h3>
+                    <div class="flex items-center gap-1.5 flex-wrap text-[11px] mt-0.5">
+                      <span class="bg-pink-50 text-rose-500 px-2 py-0.5 rounded-lg font-semibold">🪪 ${escapeHtml(stu.studentCode)}</span>
+                      <span class="bg-sky-50 text-sky-600 px-2 py-0.5 rounded-lg font-medium">${escapeHtml(roomLabel)}</span>
+                      <span class="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg font-medium">เลขที่ ${stu.no || '-'}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="openEditStudentModal('${stu.id}')" class="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 text-xs">✏️</button>
+                  <button onclick="confirmDeleteStudent('${stu.id}')" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs">🗑️</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                ${cls.columns.map(col => {
+                  const val = stu.scores && stu.scores[col.id] !== undefined ? stu.scores[col.id] : '';
+                  return `
+                    <div class="bg-pink-50/40 rounded-2xl p-2 border border-pink-100 flex items-center justify-between gap-1.5">
+                      <div class="min-w-0">
+                        <div class="text-[11px] font-medium text-gray-600 truncate">${escapeHtml(col.name)}</div>
+                        <div class="text-[10px] text-pink-400">เต็ม ${col.max}</div>
+                      </div>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        max="${col.max}"
+                        value="${val}"
+                        placeholder="-"
+                        onchange="updateScore('${stu.id}', '${col.id}', this.value, this)"
+                        class="w-14 px-1.5 py-1.5 rounded-xl bg-white border border-pink-200 focus:outline-none focus:ring-2 focus:ring-rose-300 text-center text-sm font-bold text-pastel-brown shrink-0"
+                      >
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-pink-100">
+                <div class="text-xs text-gray-500">
+                  คะแนนรวม <span data-total-for="${stu.id}" class="font-cute font-bold text-lg text-rose-600 ml-1">${total}</span> <span class="text-gray-400">/ ${maxTotal}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs text-gray-400">เกรด</span>
+                  <span data-grade-for="${stu.id}" class="inline-block min-w-[2.5rem] text-center px-2.5 py-1 rounded-xl border text-xs font-bold ${gradeInfo.badgeClass}">${escapeHtml(gradeInfo.grade)}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // ==================== STUDENT PORTAL & CARTOON MOODS ====================
+    function getStudentAllClasses(studentCode) {
+      const codeLower = String(studentCode || '').trim().toLowerCase();
+      const entries = [];
+      appData.classes.forEach(cls => {
+        const stu = cls.students.find(s => String(s.studentCode || '').trim().toLowerCase() === codeLower);
+        if (stu) entries.push({ cls, stu });
+      });
+      return entries;
+    }
+
+    function getCartoonMood(scorePercent) {
+      if (scorePercent < 50) {
+        return {
+          title: 'สู้ๆ นะคนเก่ง! ครูนุ่นเป็นกำลังใจให้ 💙',
+          subtitle: 'คะแนนน้อยกว่า 50 ลองทบทวนบทเรียนแล้วลุยใหม่นะ',
+          badge: 'หน้าเศร้า • ต้องพยายามเพิ่มอีกนิด',
+          cardClass: 'bg-gradient-to-br from-sky-50 via-blue-50 to-indigo-50 border-sky-200 text-sky-800',
+          svg: `
+            <svg viewBox="0 0 140 140" class="w-32 h-32 mx-auto drop-shadow-md animate-float">
+              <circle cx="70" cy="70" r="56" fill="#FFE0B2" stroke="#F59E0B" stroke-width="4"/>
+              <circle cx="48" cy="60" r="6" fill="#5A4248"/>
+              <circle cx="92" cy="60" r="6" fill="#5A4248"/>
+              <circle cx="46" cy="58" r="2" fill="#FFF"/>
+              <circle cx="90" cy="58" r="2" fill="#FFF"/>
+              <path d="M36 48 Q46 44 55 50" fill="none" stroke="#5A4248" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M104 48 Q94 44 85 50" fill="none" stroke="#5A4248" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M40 68 Q34 80 40 86 Q46 80 40 68 Z" fill="#38BDF8"/>
+              <path d="M52 98 Q70 84 88 98" fill="none" stroke="#5A4248" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="38" cy="74" rx="7" ry="4" fill="#FDA4AF" opacity="0.5"/>
+              <ellipse cx="102" cy="74" rx="7" ry="4" fill="#FDA4AF" opacity="0.5"/>
+            </svg>
+          `
+        };
+      }
+      if (scorePercent < 60) {
+        return {
+          title: 'ผ่านแล้ว! ยิ้มน้อยๆ น่ารักเชียว 😊',
+          subtitle: 'คะแนน 50-59 ทำได้ดีแล้ว พัฒนาต่อไปได้อีกเยอะเลย!',
+          badge: 'ยิ้มน้อย • ผ่านเกณฑ์แล้ว',
+          cardClass: 'bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 border-amber-200 text-amber-800',
+          svg: `
+            <svg viewBox="0 0 140 140" class="w-32 h-32 mx-auto drop-shadow-md animate-float">
+              <circle cx="70" cy="70" r="56" fill="#FFE8A3" stroke="#F59E0B" stroke-width="4"/>
+              <circle cx="48" cy="62" r="6" fill="#5A4248"/>
+              <circle cx="92" cy="62" r="6" fill="#5A4248"/>
+              <circle cx="46" cy="60" r="2" fill="#FFF"/>
+              <circle cx="90" cy="60" r="2" fill="#FFF"/>
+              <ellipse cx="36" cy="74" rx="8" ry="4.5" fill="#FF9EB5" opacity="0.65"/>
+              <ellipse cx="104" cy="74" rx="8" ry="4.5" fill="#FF9EB5" opacity="0.65"/>
+              <path d="M56 88 Q70 98 84 88" fill="none" stroke="#5A4248" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          `
+        };
+      }
+      if (scorePercent < 70) {
+        return {
+          title: 'เก่งมากเลย! ยิ้มกว้างสดใส 😄',
+          subtitle: 'คะแนน 60-69 ตั้งใจเรียนดีมาก อีกนิดเดียวจะพุ่งทะลุ 70 แล้ว!',
+          badge: 'ยิ้มกว้าง • ทำได้ดีมาก',
+          cardClass: 'bg-gradient-to-br from-lime-50 via-emerald-50 to-teal-50 border-emerald-200 text-emerald-800',
+          svg: `
+            <svg viewBox="0 0 140 140" class="w-32 h-32 mx-auto drop-shadow-md animate-float">
+              <circle cx="70" cy="70" r="56" fill="#FFF0A6" stroke="#10B981" stroke-width="4"/>
+              <circle cx="48" cy="60" r="6.5" fill="#5A4248"/>
+              <circle cx="92" cy="60" r="6.5" fill="#5A4248"/>
+              <circle cx="46" cy="58" r="2.3" fill="#FFF"/>
+              <circle cx="90" cy="58" r="2.3" fill="#FFF"/>
+              <ellipse cx="34" cy="74" rx="9" ry="5" fill="#FF85A2" opacity="0.7"/>
+              <ellipse cx="106" cy="74" rx="9" ry="5" fill="#FF85A2" opacity="0.7"/>
+              <path d="M46 82 Q70 106 94 82 Z" fill="#FF6B8B" stroke="#5A4248" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M54 84 L86 84" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          `
+        };
+      }
+      if (scorePercent < 80) {
+        return {
+          title: 'ยอดเยี่ยมมาก! ยิ้มกว้างกว้างไปเลย 😁✨',
+          subtitle: 'คะแนน 70-79 เก่งสุดๆ ครูนุ่นภูมิใจในตัวหนูมากค่ะ',
+          badge: 'ยิ้มกว้างกว้าง • ยอดเยี่ยม',
+          cardClass: 'bg-gradient-to-br from-pink-50 via-rose-50 to-orange-50 border-rose-200 text-rose-700',
+          svg: `
+            <svg viewBox="0 0 140 140" class="w-32 h-32 mx-auto drop-shadow-md animate-float">
+              <circle cx="70" cy="70" r="56" fill="#FFE680" stroke="#FB7185" stroke-width="4"/>
+              <path d="M38 62 Q48 48 58 62" fill="none" stroke="#5A4248" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M82 62 Q92 48 102 62" fill="none" stroke="#5A4248" stroke-width="4.5" stroke-linecap="round"/>
+              <ellipse cx="33" cy="74" rx="10" ry="5.5" fill="#FF85A2" opacity="0.8"/>
+              <ellipse cx="107" cy="74" rx="10" ry="5.5" fill="#FF85A2" opacity="0.8"/>
+              <path d="M40 78 Q70 116 100 78 Z" fill="#FF5C8A" stroke="#5A4248" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M52 96 Q70 86 88 96 Q70 105 52 96 Z" fill="#FF9EBB"/>
+              <path d="M46 80 L94 80" stroke="#FFF" stroke-width="5" stroke-linecap="round"/>
+              <text x="108" y="32" font-size="18">✨</text>
+            </svg>
+          `
+        };
+      }
+      return {
+        title: 'สุดยอดที่สุด! ยิ้มกว้างที่สุดในโลก 🤩🌟',
+        subtitle: 'คะแนน 80-100 เยี่ยมยอดระดับท็อป รับดาววิบวับจากครูนุ่นไปเลยค่ะ!',
+        badge: 'ยิ้มกว้างที่สุด • ดีเยี่ยมระดับท็อป 🏆',
+        cardClass: 'bg-gradient-to-br from-fuchsia-50 via-pink-50 to-amber-50 border-pink-300 text-rose-600',
+        svg: `
+          <svg viewBox="0 0 140 140" class="w-36 h-36 mx-auto drop-shadow-lg animate-float">
+            <text x="8" y="34" font-size="18">✨</text>
+            <text x="112" y="30" font-size="20">🌟</text>
+            <text x="110" y="122" font-size="16">💖</text>
+            <path d="M50 22 L58 8 L70 18 L82 8 L90 22 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="70" cy="74" r="52" fill="#FFE46B" stroke="#F43F5E" stroke-width="4"/>
+            <path d="M38 64 Q48 48 58 64" fill="none" stroke="#5A4248" stroke-width="5" stroke-linecap="round"/>
+            <path d="M82 64 Q92 48 102 64" fill="none" stroke="#5A4248" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="32" cy="76" rx="10" ry="6" fill="#FF6B9D" opacity="0.85"/>
+            <ellipse cx="108" cy="76" rx="10" ry="6" fill="#FF6B9D" opacity="0.85"/>
+            <path d="M35 76 Q70 124 105 76 Z" fill="#F43F5E" stroke="#5A4248" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M48 99 Q70 86 92 99 Q70 112 48 99 Z" fill="#FDA4AF"/>
+            <path d="M42 79 L98 79" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+        `
+      };
+    }
+
+    function selectStudentPortalClass(classId) {
+      currentSession.selectedClassId = classId;
+      renderStudentPortal();
+    }
+
+    function renderStudentPortal() {
+      const entries = getStudentAllClasses(currentSession.studentCode);
+      if (entries.length === 0) {
+        logout();
+        return;
+      }
+
+      let activeEntry = entries.find(e => e.cls.id === currentSession.selectedClassId) || entries[0];
+      currentSession.selectedClassId = activeEntry.cls.id;
+      const { cls, stu } = activeEntry;
+
+      // Render Profile Header
+      document.getElementById('stu-portal-code').textContent = stu.studentCode || '-';
+      document.getElementById('stu-portal-name').textContent = stu.name || '-';
+      document.getElementById('stu-portal-nickname').textContent = stu.nickname ? `(${stu.nickname})` : '';
+      document.getElementById('stu-portal-gradelevel').textContent = stu.gradeLevel || '-';
+      document.getElementById('stu-portal-room').textContent = stu.room || '-';
+      document.getElementById('stu-portal-no').textContent = stu.no || '-';
+
+      const avatarEl = document.getElementById('stu-portal-avatar');
+      const removeWrap = document.getElementById('stu-portal-remove-avatar-wrap');
+      if (stu.avatar) {
+        avatarEl.innerHTML = `<img src="${stu.avatar}" alt="Profile" class="w-full h-full object-cover">`;
+        removeWrap.classList.remove('hidden');
+      } else {
+        avatarEl.innerHTML = '👧🏻';
+        removeWrap.classList.add('hidden');
+      }
+
+      // Subject tabs if student is in multiple subjects
+      const tabsEl = document.getElementById('stu-portal-subject-tabs');
+      if (entries.length > 1) {
+        tabsEl.classList.remove('hidden');
+        tabsEl.innerHTML = entries.map(e => `
+          <button onclick="selectStudentPortalClass('${e.cls.id}')" class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap border transition ${e.cls.id === cls.id ? 'bg-rose-500 text-white border-rose-500 shadow-sm' : 'bg-white text-pastel-brown border-pink-200 hover:bg-pink-50'}">
+            📚 ${escapeHtml(e.cls.name)}
+          </button>
+        `).join('');
+      } else {
+        tabsEl.classList.add('hidden');
+        tabsEl.innerHTML = '';
+      }
+
+      // Score calculation & Cartoon Mood Hero
+      const maxTotal = calculateMaxTotal(cls.columns);
+      const total = calculateStudentTotal(stu, cls.columns);
+      const gradeInfo = calculateGradeInfo(total, maxTotal);
+      const mood = getCartoonMood(gradeInfo.percent);
+
+      const heroEl = document.getElementById('stu-portal-hero');
+      heroEl.className = `rounded-[2rem] p-6 sm:p-7 cute-shadow border-2 text-center transition-all ${mood.cardClass}`;
+      heroEl.innerHTML = `
+        <div class="inline-block px-3.5 py-1 rounded-full bg-white/80 text-xs font-bold shadow-sm mb-3">
+          ${mood.badge}
+        </div>
+        <div class="my-1">${mood.svg}</div>
+        <h3 class="font-cute font-bold text-xl sm:text-2xl mt-2">${mood.title}</h3>
+        <p class="text-xs sm:text-sm opacity-80 mt-1 mb-5">${mood.subtitle}</p>
+        <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto">
+          <div class="bg-white/90 rounded-2xl p-3.5 shadow-sm border border-white">
+            <div class="text-xs text-gray-500">คะแนนรวมที่ได้</div>
+            <div class="font-cute font-bold text-2xl sm:text-3xl text-rose-600 mt-0.5">${total} <span class="text-xs font-sans font-normal text-gray-400">/ ${maxTotal}</span></div>
+          </div>
+          <div class="bg-white/90 rounded-2xl p-3.5 shadow-sm border border-white flex flex-col items-center justify-center">
+            <div class="text-xs text-gray-500 mb-1">เกรดที่ได้</div>
+            <span class="px-4 py-1 rounded-xl border text-lg font-cute font-bold ${gradeInfo.badgeClass}">เกรด ${escapeHtml(gradeInfo.grade)}</span>
+          </div>
+        </div>
+      `;
+
+      // Detailed Score Breakdown
+      document.getElementById('stu-portal-subject-name').textContent = cls.name;
+      const listEl = document.getElementById('stu-portal-scores-list');
+      listEl.innerHTML = cls.columns.map(col => {
+        const val = stu.scores && stu.scores[col.id] !== undefined && stu.scores[col.id] !== '' ? Number(stu.scores[col.id]) : null;
+        const pct = val !== null && col.max > 0 ? Math.min(100, Math.round((val / col.max) * 100)) : 0;
+        return `
+          <div class="p-3.5 rounded-2xl bg-pink-50/40 border border-pink-100">
+            <div class="flex items-center justify-between text-sm mb-1.5">
+              <span class="font-semibold text-pastel-brown">${escapeHtml(col.name)}</span>
+              <span class="font-cute font-bold text-rose-600">${val !== null ? val : '-'} <span class="text-xs font-sans font-normal text-gray-400">/ ${col.max}</span></span>
+            </div>
+            <div class="w-full h-2.5 bg-pink-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-rose-400 to-pink-500 transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleStudentAvatarUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      resizeImageToDataURL(file, 220, async (dataUrl) => {
+        const entries = getStudentAllClasses(currentSession.studentCode);
+        entries.forEach(({ stu }) => {
+          stu.avatar = dataUrl;
+        });
+        renderStudentPortal();
+
+        if (getCloudMode() !== 'local') {
+          showToast('กำลังบันทึกรูปโปรไฟล์ขึ้นระบบ... ⏳');
+          try {
+            const res = await callCloudBackend('updateAvatar', {
+              studentCode: currentSession.studentCode,
+              password: currentSession.password,
+              avatar: dataUrl
+            });
+            if (res && res.ok) {
+              showToast('อัปโหลดรูปโปรไฟล์ขึ้นระบบเรียบร้อยแล้ว น่ารักมากเลยค่ะ 📷✨');
+            } else {
+              showToast(res?.error || 'บันทึกรูปไม่สำเร็จค่ะ', 'error');
+            }
+          } catch (err) {
+            showToast('ไม่สามารถบันทึกรูปขึ้น Google Sheets ได้ค่ะ', 'error');
+          }
+        } else {
+          saveLocalOnly();
+          showToast('อัปโหลดรูปโปรไฟล์เรียบร้อยแล้ว น่ารักมากเลยค่ะ 📷✨');
+        }
+      });
+      event.target.value = '';
+    }
+
+    async function removeStudentAvatar() {
+      const entries = getStudentAllClasses(currentSession.studentCode);
+      entries.forEach(({ stu }) => {
+        stu.avatar = null;
+      });
+      renderStudentPortal();
+
+      if (getCloudMode() !== 'local') {
+        try {
+          await callCloudBackend('updateAvatar', {
+            studentCode: currentSession.studentCode,
+            password: currentSession.password,
+            avatar: ''
+          });
+        } catch (err) {}
+      } else {
+        saveLocalOnly();
+      }
+      showToast('ลบรูปโปรไฟล์เรียบร้อยแล้วค่ะ');
+    }
+
+    // ==================== IMPORT / EXPORT (CSV & JSON - BY ROOM & ALL DATA) ====================
+    function escapeCSVCell(val) {
+      const str = val === null || val === undefined ? '' : String(val);
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    function buildClassCSVContent(cls, students) {
+      const maxTotal = calculateMaxTotal(cls.columns);
+      const headers = [
+        'รหัสนักเรียน',
+        'รหัสผ่าน',
+        'เลขที่',
+        'ชื่อ-นามสกุล',
+        'ชื่อเล่น',
+        'ชั้น',
+        'ห้อง',
+        ...cls.columns.map(c => `${c.name} (${c.max})`),
+        'คะแนนรวม',
+        'เกรด'
+      ];
+
+      const rows = students.map(stu => {
+        const total = calculateStudentTotal(stu, cls.columns);
+        const grade = calculateGradeInfo(total, maxTotal).grade;
+        return [
+          escapeCSVCell(stu.studentCode || ''),
+          escapeCSVCell(stu.password || stu.studentCode || ''),
+          stu.no || '',
+          escapeCSVCell(stu.name || ''),
+          escapeCSVCell(stu.nickname || ''),
+          escapeCSVCell(stu.gradeLevel || ''),
+          escapeCSVCell(stu.room || ''),
+          ...cls.columns.map(c => (stu.scores && stu.scores[c.id] !== undefined ? stu.scores[c.id] : '')),
+          total,
+          escapeCSVCell(grade)
+        ].join(',');
+      });
+
+      return '\uFEFF' + [headers.map(escapeCSVCell).join(','), ...rows].join('\n');
+    }
+
+    function exportCurrentClassCSV(roomKey = 'ALL') {
+      const cls = getActiveClass();
+      const targetStudents = getStudentsInRoom(cls, roomKey);
+      if (targetStudents.length === 0) {
+        showToast('ไม่พบข้อมูลนักเรียนในห้องที่เลือกค่ะ', 'error');
+        return;
+      }
+
+      const csvContent = buildClassCSVContent(cls, targetStudents);
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const roomSuffix = formatRoomFileSuffix(roomKey);
+      downloadBlob(blob, `${cls.name}_${roomSuffix}_คะแนน.csv`);
+      showToast(`ส่งออกไฟล์ Excel (.csv) ${roomKey === 'ALL' ? 'ทุกห้อง' : roomSuffix} เรียบร้อยแล้วค่ะ 📊`);
+    }
+
+    function exportAllRoomsSeparatelyCSV() {
+      const cls = getActiveClass();
+      const roomKeys = getUniqueRoomKeys(cls);
+      if (roomKeys.length === 0) {
+        showToast('ยังไม่มีรายชื่อนักเรียนให้ส่งออกค่ะ', 'error');
+        return;
+      }
+
+      roomKeys.forEach((key, idx) => {
+        setTimeout(() => {
+          const students = getStudentsInRoom(cls, key);
+          const csvContent = buildClassCSVContent(cls, students);
+          const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          const roomSuffix = formatRoomFileSuffix(key);
+          downloadBlob(blob, `${cls.name}_${roomSuffix}_คะแนน.csv`);
+        }, idx * 280);
+      });
+
+      showToast(`กำลังส่งออกไฟล์แยกตามห้องทั้งหมด ${roomKeys.length} ห้องค่ะ 📂`);
+    }
+
+    function downloadStudentTemplateCSV() {
+      const cls = getActiveClass();
+      const selectedRoomInfo = activeRoomFilter !== 'ALL' ? parseRoomKey(activeRoomFilter) : { gradeLevel: 'ป.5', room: '1' };
+      const sampleGrade = selectedRoomInfo.gradeLevel || 'ป.5';
+      const sampleRoom = selectedRoomInfo.room || '1';
+
+      const headers = [
+        'รหัสนักเรียน',
+        'รหัสผ่าน',
+        'เลขที่',
+        'ชื่อ-นามสกุล',
+        'ชื่อเล่น',
+        'ชั้น',
+        'ห้อง',
+        ...cls.columns.map(c => `${c.name} (${c.max})`)
+      ];
+
+      const sampleRow1 = [
+        '67101', '67101', '1', 'ด.ญ. ตัวอย่าง ใจดี', 'น้องตัวอย่าง', sampleGrade, sampleRoom,
+        ...cls.columns.map(c => Math.round(c.max * 0.8))
+      ];
+      const sampleRow2 = [
+        '67102', '67102', '2', 'ด.ช. ขยัน หมั่นเพียร', 'น้องขยัน', sampleGrade, sampleRoom,
+        ...cls.columns.map(c => Math.round(c.max * 0.9))
+      ];
+
+      const csvContent = '\uFEFF' + [
+        headers.map(escapeCSVCell).join(','),
+        sampleRow1.map(escapeCSVCell).join(','),
+        sampleRow2.map(escapeCSVCell).join(',')
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, `ตัวอย่างนำเข้านักเรียน_${cls.name}.csv`);
+      showToast('ดาวน์โหลดไฟล์ตัวอย่าง (.csv) แล้วค่ะ 📄');
+    }
+
+    function exportRoomStudentsJSON(roomKey = 'ALL') {
+      const cls = getActiveClass();
+      const targetStudents = getStudentsInRoom(cls, roomKey);
+      if (targetStudents.length === 0) {
+        showToast('ไม่พบข้อมูลนักเรียนในห้องที่เลือกค่ะ', 'error');
+        return;
+      }
+
+      const payload = {
+        type: 'kru_noon_students_export',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        className: cls.name,
+        roomKey,
+        roomLabel: roomKey === 'ALL'
+          ? 'ทุกห้อง'
+          : formatRoomLabel(parseRoomKey(roomKey).gradeLevel, parseRoomKey(roomKey).room),
+        columns: cls.columns,
+        students: targetStudents
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const roomSuffix = formatRoomFileSuffix(roomKey);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      downloadBlob(blob, `ข้อมูลนักเรียน_${cls.name}_${roomSuffix}_${dateStr}.json`);
+      showToast(`ส่งออกข้อมูลนักเรียนครบทุกข้อมูล (${payload.roomLabel}) เรียบร้อยแล้วค่ะ 💾`);
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function handleStudentModalCSVImport(event) {
+      const overrideGrade = document.getElementById('stu-io-import-grade').value.trim();
+      const overrideRoom = document.getElementById('stu-io-import-room').value.trim();
+      const updateExisting = document.getElementById('stu-io-update-existing').checked;
+      importClassCSV(event, { overrideGrade, overrideRoom, updateExisting, closeModalId: 'modal-student' });
+    }
+
+    function handleStudentModalJSONImport(event) {
+      const overrideGrade = document.getElementById('stu-io-import-grade').value.trim();
+      const overrideRoom = document.getElementById('stu-io-import-room').value.trim();
+      const updateExisting = document.getElementById('stu-io-update-existing').checked;
+      importStudentsJSON(event, { overrideGrade, overrideRoom, updateExisting, closeModalId: 'modal-student' });
+    }
+
+    function upsertStudentIntoClass(cls, incomingStu, updateExisting) {
+      const codeLower = String(incomingStu.studentCode || '').trim().toLowerCase();
+      if (updateExisting && codeLower) {
+        const existing = cls.students.find(
+          s => String(s.studentCode || '').trim().toLowerCase() === codeLower
+        );
+        if (existing) {
+          existing.password = incomingStu.password || existing.password || existing.studentCode;
+          if (incomingStu.no) existing.no = incomingStu.no;
+          if (incomingStu.name) existing.name = incomingStu.name;
+          if (incomingStu.nickname !== undefined && incomingStu.nickname !== '') existing.nickname = incomingStu.nickname;
+          if (incomingStu.gradeLevel !== undefined && incomingStu.gradeLevel !== '') existing.gradeLevel = incomingStu.gradeLevel;
+          if (incomingStu.room !== undefined && incomingStu.room !== '') existing.room = incomingStu.room;
+          if (incomingStu.avatar) existing.avatar = incomingStu.avatar;
+          existing.scores = { ...(existing.scores || {}), ...(incomingStu.scores || {}) };
+          return 'updated';
+        }
+      }
+      cls.students.push({
+        ...incomingStu,
+        id: generateId('stu')
+      });
+      return 'added';
+    }
+
+    function importClassCSV(event, options = {}) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const {
+        overrideGrade = '',
+        overrideRoom = '',
+        updateExisting = true,
+        closeModalId = 'modal-io'
+      } = options;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = e.target.result.replace(/^\uFEFF/, '');
+          const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          if (lines.length < 2) {
+            showToast('ไม่พบข้อมูลในไฟล์ CSV ค่ะ', 'error');
+            return;
+          }
+
+          const cls = getActiveClass();
+          const headerCells = parseCSVLine(lines[0]);
+          const hasFullFormat = headerCells[0].includes('รหัสนักเรียน');
+          let addedCount = 0;
+          let updatedCount = 0;
+
+          for (let i = 1; i < lines.length; i++) {
+            const cells = parseCSVLine(lines[i]);
+            if (cells.length < 2) continue;
+
+            let incomingStu = null;
+
+            if (hasFullFormat) {
+              const studentCode = cells[0] || String(67000 + cls.students.length + i);
+              const password = cells[1] || studentCode;
+              const no = Number(cells[2]) || i;
+              const name = cells[3];
+              if (!name) continue;
+              const nickname = cells[4] || '';
+              const gradeLevel = overrideGrade || cells[5] || '';
+              const room = overrideRoom || cells[6] || '';
+              const scores = {};
+
+              cls.columns.forEach((col, colIdx) => {
+                const rawScore = cells[7 + colIdx];
+                if (rawScore !== undefined && rawScore !== '' && !isNaN(Number(rawScore))) {
+                  scores[col.id] = Math.min(col.max, Math.max(0, Number(rawScore)));
+                }
+              });
+
+              incomingStu = {
+                studentCode,
+                password,
+                no,
+                gradeLevel,
+                room,
+                nickname,
+                name,
+                avatar: null,
+                scores
+              };
+            } else {
+              const no = Number(cells[0]) || i;
+              const name = cells[1];
+              if (!name) continue;
+              const nickname = cells[2] || '';
+              const studentCode = String(67000 + cls.students.length + 1);
+              const scores = {};
+
+              cls.columns.forEach((col, colIdx) => {
+                const rawScore = cells[3 + colIdx];
+                if (rawScore !== undefined && rawScore !== '' && !isNaN(Number(rawScore))) {
+                  scores[col.id] = Math.min(col.max, Math.max(0, Number(rawScore)));
+                }
+              });
+
+              incomingStu = {
+                studentCode,
+                password: studentCode,
+                no,
+                gradeLevel: overrideGrade || 'ป.5',
+                room: overrideRoom || '1',
+                nickname,
+                name,
+                avatar: null,
+                scores
+              };
+            }
+
+            const status = upsertStudentIntoClass(cls, incomingStu, updateExisting);
+            if (status === 'updated') updatedCount++;
+            else addedCount++;
+          }
+
+          saveData();
+          renderAll();
+          if (closeModalId) closeModal(closeModalId);
+          showToast(`นำเข้าสำเร็จ: เพิ่มใหม่ ${addedCount} คน${updatedCount > 0 ? `, อัปเดต ${updatedCount} คน` : ''} 🎉`);
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์ CSV ได้ กรุณาตรวจสอบรูปแบบไฟล์ค่ะ', 'error');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    function importStudentsJSON(event, options = {}) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const {
+        overrideGrade = '',
+        overrideRoom = '',
+        updateExisting = true,
+        closeModalId = 'modal-io'
+      } = options;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const cls = getActiveClass();
+          let sourceStudents = [];
+          let sourceColumns = [];
+
+          if (parsed && parsed.type === 'kru_noon_students_export' && Array.isArray(parsed.students)) {
+            sourceStudents = parsed.students;
+            sourceColumns = Array.isArray(parsed.columns) ? parsed.columns : [];
+          } else if (parsed && Array.isArray(parsed.classes)) {
+            const firstCls = parsed.classes.find(c => c.id === parsed.activeClassId) || parsed.classes[0];
+            if (firstCls && Array.isArray(firstCls.students)) {
+              sourceStudents = firstCls.students;
+              sourceColumns = Array.isArray(firstCls.columns) ? firstCls.columns : [];
+            }
+          } else if (Array.isArray(parsed)) {
+            sourceStudents = parsed;
+          }
+
+          if (sourceStudents.length === 0) {
+            showToast('ไม่พบข้อมูลนักเรียนในไฟล์ JSON นี้ค่ะ', 'error');
+            return;
+          }
+
+          // Map score column IDs by ID, name, or index
+          const colIdMap = {};
+          sourceColumns.forEach((srcCol, idx) => {
+            const byId = cls.columns.find(c => c.id === srcCol.id);
+            const byName = cls.columns.find(c => c.name.trim() === String(srcCol.name || '').trim());
+            const byIndex = cls.columns[idx];
+            const targetCol = byId || byName || byIndex;
+            if (targetCol) colIdMap[srcCol.id] = targetCol;
+          });
+
+          let addedCount = 0;
+          let updatedCount = 0;
+
+          sourceStudents.forEach((rawStu, idx) => {
+            if (!rawStu || !rawStu.name) return;
+            const mappedScores = {};
+            if (rawStu.scores && typeof rawStu.scores === 'object') {
+              Object.entries(rawStu.scores).forEach(([srcColId, val]) => {
+                if (val === undefined || val === null || val === '' || isNaN(Number(val))) return;
+                const targetCol = colIdMap[srcColId] || cls.columns.find(c => c.id === srcColId);
+                if (targetCol) {
+                  mappedScores[targetCol.id] = Math.min(targetCol.max, Math.max(0, Number(val)));
+                }
+              });
+            }
+
+            const studentCode = String(rawStu.studentCode || (67000 + cls.students.length + idx + 1)).trim();
+            const incomingStu = {
+              studentCode,
+              password: String(rawStu.password || studentCode).trim(),
+              no: Number(rawStu.no) || (idx + 1),
+              gradeLevel: overrideGrade || rawStu.gradeLevel || '',
+              room: overrideRoom || rawStu.room || '',
+              nickname: rawStu.nickname || '',
+              name: String(rawStu.name).trim(),
+              avatar: rawStu.avatar || null,
+              scores: mappedScores
+            };
+
+            const status = upsertStudentIntoClass(cls, incomingStu, updateExisting);
+            if (status === 'updated') updatedCount++;
+            else addedCount++;
+          });
+
+          saveData();
+          renderAll();
+          if (closeModalId) closeModal(closeModalId);
+          showToast(`นำเข้าข้อมูลครบทุกช่องสำเร็จ: เพิ่มใหม่ ${addedCount} คน${updatedCount > 0 ? `, อัปเดต ${updatedCount} คน` : ''} ✨`);
+        } catch (err) {
+          showToast('ไฟล์ JSON เสียหายหรือไม่ถูกต้องค่ะ', 'error');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    function exportFullBackupJSON() {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `สำรองข้อมูล_สมุดเก็บคะแนนครูนุ่น_${dateStr}.json`);
+      showToast('ส่งออกไฟล์สำรองข้อมูลทั้งแอพ (.json) เรียบร้อยแล้วค่ะ 💾');
+    }
+
+    function importFullBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.classes) || parsed.classes.length === 0) {
+            showToast('ไฟล์สำรองไม่ถูกต้องหรือไม่พบข้อมูลวิชาค่ะ', 'error');
+            return;
+          }
+          applyLoadedAppData(parsed);
+          activeRoomFilter = 'ALL';
+          saveData();
+          applyProfileUI();
+          renderClassSelector();
+          renderAll();
+          closeModal('modal-io');
+          showToast('กู้คืนข้อมูลทั้งแอพเรียบร้อยแล้วค่ะ 🎉');
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์สำรอง JSON ได้ค่ะ', 'error');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    // ==================== MODAL & TOAST CONTROLS ====================
+    function openModal(id) {
+      if (id === 'modal-profile') {
+        pendingIconDataUrl = undefined;
+        document.getElementById('input-app-title').value = appData.appName;
+        document.getElementById('input-app-subtitle').value = appData.appSubtitle;
+        applyProfileUI();
+      } else if (id === 'modal-columns') {
+        const cls = getActiveClass();
+        tempColumns = JSON.parse(JSON.stringify(cls.columns));
+        renderColumnsEditor();
+      } else if (id === 'modal-classes') {
+        renderClassesManager();
+      } else if (id === 'modal-grades') {
+        renderGradeScaleEditor();
+      } else if (id === 'modal-io') {
+        renderRoomFilterOptions();
+        const ioRoomSelect = document.getElementById('io-room-select');
+        if (ioRoomSelect) ioRoomSelect.value = activeRoomFilter;
+      } else if (id === 'modal-cloud') {
+        const hosted = isGasHosted();
+        document.getElementById('cloud-hosted-info').classList.toggle('hidden', !hosted);
+        document.getElementById('cloud-url-section').classList.toggle('hidden', hosted);
+        document.getElementById('cloud-admin-actions').classList.toggle(
+          'hidden',
+          !(currentSession.role === 'admin' && getCloudMode() !== 'local')
+        );
+        const urlInput = document.getElementById('input-gas-url');
+        if (urlInput) urlInput.value = getGasApiUrl() || DEFAULT_GAS_URL;
+      }
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function closeConfirmModal(confirmed) {
+      document.getElementById('modal-confirm').classList.add('hidden');
+      const cb = confirmCallback;
+      confirmCallback = null;
+      if (confirmed && typeof cb === 'function') {
+        cb();
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const toast = document.createElement('div');
+      const styleClass = type === 'error'
+        ? 'bg-rose-500 text-white border-rose-600'
+        : 'bg-white text-pastel-brown border-pink-200';
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-lg text-xs sm:text-sm font-medium max-w-xs transition-all duration-300 ${styleClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      applyProfileUI();
+      updateCloudStatusUI('idle');
+      showView('login');
+      loadInitialCloudConfig();
+    });
+  </script>
+</body>
+</html>
