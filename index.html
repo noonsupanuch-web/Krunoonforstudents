@@ -644,20 +644,25 @@
 
   <!-- 4. Manage Classrooms Modal -->
   <div id="modal-classes" class="hidden fixed inset-0 z-50 bg-black/40 modal-backdrop flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 cute-shadow border-2 border-amber-100 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 cute-shadow border-2 border-amber-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-2">
         <h3 class="font-cute font-bold text-lg text-amber-600">🏫 จัดการวิชา / กลุ่มเรียน</h3>
         <button onclick="closeModal('modal-classes')" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-500 font-bold">✕</button>
       </div>
+      <p class="text-xs text-gray-500 mb-4">แก้ไขชื่อวิชาแล้วกด <strong>💾 บันทึกชื่อ</strong> ได้ทันที และเมื่อกด <strong>🗑️ ลบวิชา</strong> ระบบจะบันทึกไฟล์สำรองข้อมูลวิชานั้นให้อัตโนมัติก่อนลบออกค่ะ</p>
 
       <div class="flex gap-2 mb-4">
-        <input type="text" id="input-new-class" placeholder="เช่น ป.6/2 - ภาษาอังกฤษ" class="flex-1 px-3.5 py-2.5 rounded-2xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 text-sm">
-        <button onclick="createNewClass()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-white text-sm font-semibold shadow-sm whitespace-nowrap">➕ เพิ่ม</button>
+        <input type="text" id="input-new-class" onkeydown="if(event.key==='Enter'){createNewClass();}" placeholder="เช่น ป.6/2 - ภาษาอังกฤษ" class="flex-1 px-3.5 py-2.5 rounded-2xl border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 text-sm">
+        <button onclick="createNewClass()" class="px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-white text-sm font-semibold shadow-sm whitespace-nowrap transition active:scale-95">➕ เพิ่ม</button>
       </div>
 
-      <div id="classes-list" class="space-y-2 mb-4"></div>
+      <div id="classes-list" class="space-y-2.5 mb-5"></div>
 
-      <div class="flex justify-end">
+      <div class="flex items-center justify-between gap-2 flex-wrap pt-3 border-t border-amber-100">
+        <label class="cursor-pointer px-3.5 py-2 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs sm:text-sm font-semibold transition active:scale-95">
+          📂 กู้คืน/นำเข้าวิชา (.json)
+          <input type="file" accept=".json" class="hidden" onchange="importSingleClassBackupJSON(event)">
+        </label>
         <button onclick="closeModal('modal-classes')" class="px-5 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-semibold">ปิดหน้าต่าง</button>
       </div>
     </div>
@@ -1688,20 +1693,33 @@
       const list = document.getElementById('classes-list');
       if (!list) return;
       list.innerHTML = appData.classes.map(cls => `
-        <div class="flex items-center justify-between gap-2 p-3 rounded-2xl border ${cls.id === appData.activeClassId ? 'bg-amber-50/70 border-amber-300' : 'bg-gray-50/70 border-gray-200'}">
-          <div class="flex-1 min-w-0">
-            <input type="text" value="${escapeHtml(cls.name)}" onchange="renameClass('${cls.id}', this.value)" class="w-full bg-white/80 px-2.5 py-1.5 rounded-xl border border-amber-200 text-sm font-semibold text-pastel-brown focus:outline-none focus:ring-2 focus:ring-amber-300">
-            <p class="text-[11px] text-gray-400 mt-1">นักเรียน ${cls.students.length} คน • ${cls.columns.length} ช่องคะแนน</p>
+        <div class="p-3 rounded-2xl border space-y-2 ${cls.id === appData.activeClassId ? 'bg-amber-50/70 border-amber-300' : 'bg-gray-50/70 border-gray-200'}">
+          <div class="flex items-center gap-1.5">
+            <input
+              type="text"
+              id="class-name-input-${cls.id}"
+              value="${escapeHtml(cls.name)}"
+              onkeydown="if(event.key==='Enter'){saveClassName('${cls.id}');}"
+              class="flex-1 min-w-0 bg-white px-3 py-1.5 rounded-xl border border-amber-200 text-sm font-semibold text-pastel-brown focus:outline-none focus:ring-2 focus:ring-amber-300"
+            >
+            <button onclick="saveClassName('${cls.id}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm whitespace-nowrap transition active:scale-95" title="บันทึกชื่อวิชา">
+              💾 บันทึกชื่อ
+            </button>
           </div>
-          <div class="flex items-center gap-1 shrink-0">
-            ${cls.id !== appData.activeClassId
-              ? `<button onclick="selectClassFromModal('${cls.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-white text-xs font-semibold">เลือก</button>`
-              : `<span class="px-2.5 py-1.5 rounded-xl bg-amber-100 text-amber-700 text-xs font-semibold">ใช้งานอยู่</span>`
-            }
-            ${appData.classes.length > 1
-              ? `<button onclick="confirmDeleteClass('${cls.id}')" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs" title="ลบวิชา">🗑️</button>`
-              : ''
-            }
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <p class="text-[11px] text-gray-500">นักเรียน ${cls.students.length} คน • ${cls.columns.length} ช่องคะแนน</p>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${cls.id !== appData.activeClassId
+                ? `<button onclick="selectClassFromModal('${cls.id}')" class="px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-500 text-white text-xs font-semibold transition">เลือก</button>`
+                : `<span class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-700 text-xs font-semibold">ใช้งานอยู่</span>`
+              }
+              <button onclick="exportSingleClassBackupById('${cls.id}')" class="px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition" title="บันทึกไฟล์สำรองวิชานี้">
+                📥 สำรอง
+              </button>
+              <button onclick="confirmDeleteClass('${cls.id}')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition" title="บันทึกข้อมูลแล้วลบวิชานี้">
+                🗑️ ลบ
+              </button>
+            </div>
           </div>
         </div>
       `).join('');
@@ -1737,15 +1755,29 @@
       showToast(`เพิ่มวิชา "${name}" เรียบร้อยแล้วค่ะ 🏫`);
     }
 
+    function saveClassName(classId) {
+      const input = document.getElementById(`class-name-input-${classId}`);
+      const cls = appData.classes.find(c => c.id === classId);
+      if (!input || !cls) return;
+      const trimmed = input.value.trim();
+      if (!trimmed) {
+        input.value = cls.name;
+        showToast('ชื่อวิชาไม่สามารถเว้นว่างได้ค่ะ', 'error');
+        return;
+      }
+      renameClass(classId, trimmed);
+    }
+
     function renameClass(classId, newName) {
-      const trimmed = newName.trim();
+      const trimmed = String(newName || '').trim();
       if (!trimmed) return;
       const cls = appData.classes.find(c => c.id === classId);
       if (!cls) return;
       cls.name = trimmed;
       saveData();
       renderClassSelector();
-      showToast('เปลี่ยนชื่อวิชาเรียบร้อยแล้วค่ะ ✏️');
+      renderClassesManager();
+      showToast(`บันทึกชื่อวิชา "${trimmed}" เรียบร้อยแล้วค่ะ ✏️`);
     }
 
     function selectClassFromModal(classId) {
@@ -1754,23 +1786,153 @@
       renderClassesManager();
     }
 
+    /**
+     * บันทึกและดาวน์โหลดไฟล์สำรองข้อมูลของวิชาที่ระบุ (ครบทั้งช่องคะแนน นักเรียน รหัสผ่าน รูปโปรไฟล์ และคะแนน)
+     */
+    function exportSingleClassBackup(cls, filenamePrefix = 'สำรองวิชา') {
+      if (!cls) return;
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const timestamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}`;
+      const safeName = String(cls.name || 'วิชา').replace(/[\s/\\:*?"<>|]+/g, '_');
+
+      const classClone = JSON.parse(JSON.stringify(cls));
+      const payload = {
+        type: 'kru_noon_single_class_backup',
+        version: 1,
+        exportedAt: now.toISOString(),
+        appName: appData.appName,
+        gradeScale: appData.gradeScale,
+        classData: classClone,
+        classes: [classClone]
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `${filenamePrefix}_${safeName}_${timestamp}.json`);
+    }
+
+    function exportSingleClassBackupById(classId) {
+      const cls = appData.classes.find(c => c.id === classId);
+      if (!cls) return;
+      exportSingleClassBackup(cls, 'สำรองวิชา');
+      showToast(`บันทึกไฟล์สำรองวิชา "${cls.name}" เรียบร้อยแล้วค่ะ 💾`);
+    }
+
+    function importSingleClassBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          let incomingClasses = [];
+          if (parsed && parsed.type === 'kru_noon_single_class_backup' && parsed.classData) {
+            incomingClasses = [parsed.classData];
+          } else if (parsed && Array.isArray(parsed.classes)) {
+            incomingClasses = parsed.classes;
+          }
+
+          if (incomingClasses.length === 0) {
+            showToast('ไม่พบข้อมูลวิชาในไฟล์ JSON นี้ค่ะ', 'error');
+            return;
+          }
+
+          let addedCount = 0;
+          let lastAddedId = null;
+
+          incomingClasses.forEach(rawCls => {
+            if (!rawCls || !rawCls.name) return;
+            const newClassId = generateId('cls');
+            const cleanColumns = Array.isArray(rawCls.columns) && rawCls.columns.length > 0
+              ? rawCls.columns.map(c => ({ id: c.id || generateId('col'), name: c.name || 'ช่องคะแนน', max: Number(c.max) || 20 }))
+              : [{ id: generateId('col'), name: 'เก็บคะแนน 1', max: 100 }];
+            const cleanStudents = Array.isArray(rawCls.students)
+              ? rawCls.students.map((stu, idx) => ({
+                  id: generateId('stu'),
+                  studentCode: String(stu.studentCode || (67001 + idx)).trim(),
+                  password: String(stu.password || stu.studentCode || (67001 + idx)).trim(),
+                  no: Number(stu.no) || (idx + 1),
+                  gradeLevel: stu.gradeLevel || '',
+                  room: stu.room || '',
+                  nickname: stu.nickname || '',
+                  name: stu.name || '',
+                  avatar: stu.avatar || null,
+                  scores: stu.scores && typeof stu.scores === 'object' ? stu.scores : {}
+                }))
+              : [];
+
+            appData.classes.push({
+              id: newClassId,
+              name: String(rawCls.name).trim(),
+              columns: cleanColumns,
+              students: cleanStudents
+            });
+            lastAddedId = newClassId;
+            addedCount++;
+          });
+
+          if (addedCount > 0 && lastAddedId) {
+            appData.activeClassId = lastAddedId;
+            activeRoomFilter = 'ALL';
+            saveData();
+            renderClassSelector();
+            renderClassesManager();
+            renderAll();
+            showToast(`กู้คืน/นำเข้าวิชาสำเร็จ ${addedCount} วิชาเรียบร้อยแล้วค่ะ 📂✨`);
+          }
+        } catch (err) {
+          showToast('ไม่สามารถอ่านไฟล์สำรองวิชา (.json) ได้ค่ะ', 'error');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
     function confirmDeleteClass(classId) {
       const cls = appData.classes.find(c => c.id === classId);
-      if (!cls || appData.classes.length <= 1) return;
+      if (!cls) return;
+      const isLastClass = appData.classes.length <= 1;
+      const extraNote = isLastClass
+        ? ' (เนื่องจากเป็นวิชาสุดท้าย ระบบจะสร้างวิชาใหม่ว่างๆ ให้อัตโนมัติหลังลบค่ะ)'
+        : '';
+
       openConfirmModal(
-        'ลบวิชา/กลุ่มเรียน?',
-        `ต้องการลบ "${cls.name}" และคะแนนนักเรียนทั้งหมดในวิชานี้ใช่ไหมคะ?`,
+        'บันทึกข้อมูลและลบวิชา?',
+        `ก่อนลบวิชา "${cls.name}" (นักเรียน ${cls.students.length} คน) ระบบจะบันทึกและดาวน์โหลดไฟล์สำรองข้อมูลวิชานี้เก็บไว้ให้ก่อนโดยอัตโนมัติ ยืนยันการลบใช่ไหมคะ?${extraNote}`,
         () => {
+          // 1. บันทึกไฟล์สำรองของวิชานี้ก่อนลบออกเสมอ
+          exportSingleClassBackup(cls, 'สำรองก่อนลบวิชา');
+
+          // 2. ลบวิชานี้ออกจากระบบ
+          const deletedName = cls.name;
           appData.classes = appData.classes.filter(c => c.id !== classId);
-          if (appData.activeClassId === classId) {
+
+          // หากลบวิชาสุดท้าย ให้สร้างวิชาใหม่ว่างๆ ไว้ใช้งานต่อ
+          if (appData.classes.length === 0) {
+            appData.classes.push({
+              id: generateId('cls'),
+              name: 'วิชาใหม่',
+              columns: [
+                { id: generateId('col'), name: 'เก็บคะแนน 1', max: 20 },
+                { id: generateId('col'), name: 'เก็บคะแนน 2', max: 20 },
+                { id: generateId('col'), name: 'จิตพิสัย/ชิ้นงาน', max: 20 },
+                { id: generateId('col'), name: 'สอบกลางภาค', max: 20 },
+                { id: generateId('col'), name: 'สอบปลายภาค', max: 20 }
+              ],
+              students: []
+            });
+          }
+
+          if (appData.activeClassId === classId || !appData.classes.some(c => c.id === appData.activeClassId)) {
             appData.activeClassId = appData.classes[0].id;
             activeRoomFilter = 'ALL';
           }
+
           saveData();
           renderClassSelector();
           renderClassesManager();
           renderAll();
-          showToast('ลบวิชาเรียบร้อยแล้วค่ะ 🗑️');
+          showToast(`บันทึกไฟล์สำรองวิชา "${deletedName}" และลบวิชาเรียบร้อยแล้วค่ะ 💾🗑️`);
         }
       );
     }
