@@ -93,6 +93,20 @@
     .animate-float {
       animation: floatSlow 3s ease-in-out infinite;
     }
+
+    /* ไฮไลต์คอลัมน์หัวข้อและช่องที่กำลังกรอกคะแนน ป้องกันการกรอกผิดช่อง */
+    .score-col-header-active {
+      background-color: #FFE4EC !important;
+      color: #BE123C !important;
+      box-shadow: inset 0 -3px 0 0 #F43F5E;
+    }
+    .score-col-cell-active {
+      background-color: rgba(255, 228, 236, 0.42);
+    }
+    .score-table-scroll input[data-score-input="1"] {
+      scroll-margin-top: 135px;
+      scroll-margin-bottom: 56px;
+    }
   </style>
 </head>
 <body class="min-h-screen font-sans">
@@ -142,7 +156,7 @@
   <!-- ==================== 2. ADMIN VIEW (ครูนุ่น) ==================== -->
   <div id="view-admin" class="hidden pb-16">
     <!-- HEADER -->
-    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-pink-100 shadow-sm">
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-pink-100 shadow-sm">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
 
         <!-- Brand & Uploadable App Icon -->
@@ -191,6 +205,14 @@
           </button>
         </div>
       </div>
+
+      <!-- Sticky Active Score Column Indicator (ตามติดตลอดเวลาขณะกำลังกรอกคะแนน ไม่ว่าจะเลื่อนหน้าลงไปลึกแค่ไหน) -->
+      <div id="sticky-active-score-banner" class="hidden bg-gradient-to-r from-rose-500 via-pink-500 to-rose-400 text-white border-t border-rose-300/40">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 flex-wrap text-xs sm:text-sm">
+          <div id="sticky-banner-content" class="flex items-center gap-2 flex-wrap font-medium"></div>
+          <span class="text-[11px] bg-white/20 px-2.5 py-0.5 rounded-full whitespace-nowrap">กด Enter → คนถัดไป</span>
+        </div>
+      </div>
     </header>
 
     <!-- MAIN CONTENT -->
@@ -218,6 +240,9 @@
 
           <!-- Action Buttons for Current Class -->
           <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="openModal('modal-bulk-score')" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs sm:text-sm font-semibold border border-violet-200 transition active:scale-95">
+              <span>✨</span> ใส่คะแนนเท่ากัน
+            </button>
             <button onclick="openModal('modal-columns')" class="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs sm:text-sm font-semibold border border-sky-200 transition active:scale-95">
               <span>📊</span> ตั้งค่าช่องคะแนน
             </button>
@@ -310,11 +335,13 @@
       <!-- STUDENT SCORES AREA -->
       <!-- Table View -->
       <section id="table-view-container" class="bg-white rounded-3xl cute-shadow border border-pink-100 overflow-hidden">
-        <div class="px-4 py-2 bg-pink-50/60 border-b border-pink-100 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-rose-500">
-          <span>💡 เคล็ดลับ: กดปุ่ม <strong>Enter</strong> (หรือลูกศร ↑/↓) เพื่อเลื่อนใส่คะแนนให้คนถัดไปได้ทันที</span>
-          <span class="hidden sm:inline text-pink-400">📌 คอลัมน์ชื่อ-เลขที่-ห้องจะตามมาด้วยเมื่อเลื่อนขวา</span>
+        <div class="px-4 py-2.5 bg-pink-50/80 border-b border-pink-100 flex items-center justify-between gap-2 flex-wrap text-[11px] sm:text-xs text-rose-600">
+          <div id="active-score-indicator" class="font-medium flex items-center gap-1.5">
+            <span>💡 กดปุ่ม <strong>Enter</strong> (หรือ ↑/↓) เพื่อเลื่อนใส่คะแนนให้คนถัดไป • หัวข้อช่องคะแนนและชื่อจะตรึงตามให้อัตโนมัติ</span>
+          </div>
+          <span class="text-violet-600 font-medium">✨ พิมพ์เลขในช่อง <strong>"ใส่ทุกคน"</strong> บนหัวตารางแล้วกด ✓ เพื่อใส่คะแนนเท่ากันทุกคนได้เลย</span>
         </div>
-        <div class="overflow-x-auto">
+        <div id="score-table-scroll" class="score-table-scroll overflow-auto max-h-[70vh] relative">
           <table class="w-full text-left border-separate border-spacing-0">
             <thead id="score-table-head" class="text-rose-700 text-xs sm:text-sm"></thead>
             <tbody id="score-table-body" class="text-sm"></tbody>
@@ -829,6 +856,58 @@
     </div>
   </div>
 
+  <!-- 6.8 Bulk Uniform Score Modal (ใส่คะแนนเท่ากันทุกคน) -->
+  <div id="modal-bulk-score" class="hidden fixed inset-0 z-50 bg-black/40 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 cute-shadow border-2 border-violet-100 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-cute font-bold text-lg text-violet-600">✨ ใส่คะแนนเท่ากันทุกคน</h3>
+        <button onclick="closeModal('modal-bulk-score')" class="w-8 h-8 rounded-full bg-pink-50 hover:bg-pink-100 text-rose-500 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-gray-500 mb-4">เหมาะสำหรับงานที่ให้คะแนนเท่ากันทุกคน เช่น คะแนนจิตพิสัย หรือส่งงานครบ สามารถเลือกกรอกเฉพาะห้องหรือทุกคนได้เลยค่ะ</p>
+
+      <div class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">1. เลือกหัวข้อช่องคะแนน</label>
+          <select id="bulk-score-col" onchange="onBulkScoreColChange()" class="w-full px-3.5 py-2.5 rounded-2xl bg-violet-50/50 border border-violet-200 text-sm font-semibold text-pastel-brown focus:outline-none focus:ring-2 focus:ring-violet-300"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">2. เลือกกลุ่มนักเรียน (แยกรายห้องได้)</label>
+          <select id="bulk-score-room" onchange="updateBulkScorePreview()" class="w-full px-3.5 py-2.5 rounded-2xl bg-sky-50/50 border border-sky-200 text-sm font-semibold text-pastel-brown focus:outline-none focus:ring-2 focus:ring-sky-300"></select>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold text-gray-600">3. คะแนนที่ต้องการใส่ให้ทุกคน</label>
+            <span id="bulk-score-max-hint" class="text-xs font-semibold text-violet-500">เต็ม 20 คะแนน</span>
+          </div>
+          <input type="number" id="bulk-score-value" step="0.5" min="0" placeholder="พิมพ์ตัวเลขคะแนน เช่น 10" onkeydown="if(event.key==='Enter'){event.preventDefault();applyBulkScoreFromModal();}" class="w-full px-4 py-3 rounded-2xl bg-pink-50/40 border border-violet-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-400 text-center text-lg font-bold text-violet-700">
+          <div class="flex items-center gap-2 mt-2">
+            <button type="button" onclick="setBulkScoreQuickValue('full')" class="flex-1 py-1.5 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition">🌟 ใส่คะแนนเต็ม</button>
+            <button type="button" onclick="setBulkScoreQuickValue('zero')" class="py-1.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-semibold transition">0</button>
+            <button type="button" onclick="setBulkScoreQuickValue('clear')" class="py-1.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition">🧹 ล้างช่อง</button>
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-pink-50/50 border border-pink-100 cursor-pointer select-none">
+          <input type="checkbox" id="bulk-score-only-empty" onchange="updateBulkScorePreview()" class="mt-0.5 rounded text-violet-600 focus:ring-violet-300">
+          <span class="text-xs text-gray-600 leading-relaxed">
+            <strong>กรอกเฉพาะช่องที่ยังว่างอยู่</strong> (ไม่เขียนทับนักเรียนที่ครูนุ่นกรอกคะแนนไว้แล้ว)
+          </span>
+        </label>
+
+        <div id="bulk-score-preview" class="text-xs text-center font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-2xl py-2 px-3">
+          จะใส่คะแนนให้นักเรียนทั้งหมด 0 คน
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button onclick="closeModal('modal-bulk-score')" class="px-4 py-2 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-medium">ยกเลิก</button>
+        <button onclick="applyBulkScoreFromModal()" class="px-5 py-2 rounded-2xl bg-violet-500 hover:bg-violet-600 text-white text-sm font-semibold shadow-sm transition active:scale-95">✨ ใส่คะแนนให้ทุกคน</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 7. Custom Confirm Modal -->
   <div id="modal-confirm" class="hidden fixed inset-0 z-[60] bg-black/40 modal-backdrop flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 cute-shadow border-2 border-rose-100 text-center">
@@ -961,6 +1040,7 @@
     let pendingIconDataUrl = undefined;
     let cloudSaveTimer = null;
     let cloudSyncState = 'idle'; // idle | saving | saved | error
+    let blurBannerTimer = null;
 
     // ==================== GENERAL UTILITIES ====================
     function generateId(prefix = 'id') {
@@ -1505,7 +1585,6 @@
             return;
           }
         } catch (err) {
-          // หากติดต่อ Google Sheets ไม่ได้ ให้สลับไปตรวจสอบข้อมูลในเครื่องอัตโนมัติ
           updateCloudStatusUI('error');
           showToast('เชื่อมต่อ Google Sheets ไม่ได้ ใช้ข้อมูลในเครื่องชั่วคราวค่ะ', 'warning');
         } finally {
@@ -1549,6 +1628,7 @@
       document.getElementById('login-username').value = '';
       document.getElementById('login-password').value = '';
       document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('sticky-active-score-banner')?.classList.add('hidden');
       loadLocalData();
       applyAppBranding();
       showView('login');
@@ -1571,20 +1651,19 @@
 
       document.title = title;
 
-      const titleIds = ['login-app-title', 'header-app-title', 'student-header-app-title'];
-      titleIds.forEach(id => {
+      ['login-app-title', 'header-app-title', 'student-header-app-title'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = title;
       });
 
-      const subIds = ['login-app-subtitle', 'header-app-subtitle', 'student-header-app-subtitle'];
-      subIds.forEach(id => {
+      ['login-app-subtitle', 'header-app-subtitle', 'student-header-app-subtitle'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = subtitle;
       });
 
-      const iconIds = ['login-app-icon', 'header-app-icon', 'student-header-app-icon'];
-      iconIds.forEach(id => renderIconElement(document.getElementById(id), icon));
+      ['login-app-icon', 'header-app-icon', 'student-header-app-icon'].forEach(id => {
+        renderIconElement(document.getElementById(id), icon);
+      });
 
       const favicon = document.getElementById('app-favicon');
       if (favicon) {
@@ -1647,6 +1726,8 @@
         populateRoomSelectOptions('io-room-select', activeRoomFilter);
       } else if (id === 'modal-cloud') {
         renderCloudModal();
+      } else if (id === 'modal-bulk-score') {
+        renderBulkScoreModal();
       }
       document.getElementById(id)?.classList.remove('hidden');
     }
@@ -1655,156 +1736,81 @@
       document.getElementById(id)?.classList.add('hidden');
     }
 
-    // ==================== CLASS, ROOM & SCORE CALCULATIONS ====================
+    // ==================== CLASSROOMS / SUBJECTS MANAGEMENT ====================
     function getActiveClass() {
-      if (!appData.classes || appData.classes.length === 0) {
-        appData.classes = getDefaultData().classes;
-      }
       let cls = appData.classes.find(c => c.id === appData.activeClassId);
       if (!cls) {
+        if (appData.classes.length === 0) {
+          appData.classes.push({
+            id: generateId('cls'),
+            name: 'วิชาใหม่ของครูนุ่น',
+            columns: [
+              { id: generateId('col'), name: 'เก็บคะแนน 1', max: 20 },
+              { id: generateId('col'), name: 'เก็บคะแนน 2', max: 20 },
+              { id: generateId('col'), name: 'จิตพิสัย/ชิ้นงาน', max: 20 },
+              { id: generateId('col'), name: 'สอบกลางภาค', max: 20 },
+              { id: generateId('col'), name: 'สอบปลายภาค', max: 20 }
+            ],
+            students: []
+          });
+        }
         cls = appData.classes[0];
         appData.activeClassId = cls.id;
       }
       return cls;
     }
 
-    function getRoomKey(gradeLevel, room) {
-      const g = String(gradeLevel || '').trim();
-      const r = String(room || '').trim();
-      if (!g && !r) return 'UNASSIGNED';
-      return `${g}||${r}`;
-    }
-
-    function formatRoomLabel(gradeLevel, room) {
-      const g = String(gradeLevel || '').trim();
-      const r = String(room || '').trim();
-      if (g && r) return `${g}/${r}`;
-      if (g) return g;
-      if (r) return `ห้อง ${r}`;
-      return 'ไม่ระบุห้อง';
-    }
-
-    function getDistinctRoomsInClass(cls) {
-      const map = new Map();
-      (cls.students || []).forEach(stu => {
-        const key = getRoomKey(stu.gradeLevel, stu.room);
-        if (!map.has(key)) {
-          map.set(key, {
-            key,
-            gradeLevel: String(stu.gradeLevel || '').trim(),
-            room: String(stu.room || '').trim(),
-            label: formatRoomLabel(stu.gradeLevel, stu.room),
-            count: 0
-          });
-        }
-        map.get(key).count++;
-      });
-      return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label, 'th', { numeric: true }));
-    }
-
-    function populateRoomSelectOptions(selectId, selectedValue = 'ALL') {
-      const sel = document.getElementById(selectId);
-      if (!sel) return;
-      const cls = getActiveClass();
-      const rooms = getDistinctRoomsInClass(cls);
-      const totalCount = cls.students.length;
-
-      let html = `<option value="ALL">ทุกห้อง (${totalCount} คน)</option>`;
-      rooms.forEach(rm => {
-        html += `<option value="${escapeHtml(rm.key)}">${escapeHtml(rm.label)} (${rm.count} คน)</option>`;
-      });
-      sel.innerHTML = html;
-
-      if (selectedValue !== 'ALL' && rooms.some(r => r.key === selectedValue)) {
-        sel.value = selectedValue;
-      } else {
-        sel.value = 'ALL';
-      }
-    }
-
-    function getStudentsByRoomFilter(cls, roomKey = activeRoomFilter) {
-      if (!roomKey || roomKey === 'ALL') return cls.students.slice();
-      return cls.students.filter(stu => getRoomKey(stu.gradeLevel, stu.room) === roomKey);
-    }
-
-    function onRoomFilterChange(roomKey) {
-      activeRoomFilter = roomKey || 'ALL';
-      renderAll();
-    }
-
-    function calculateMaxTotal(columns) {
-      return (columns || []).reduce((sum, col) => sum + (Number(col.max) || 0), 0);
-    }
-
-    function calculateStudentTotal(stu, columns) {
-      const scores = stu.scores || {};
-      const sum = (columns || []).reduce((acc, col) => {
-        const raw = scores[col.id];
-        const val = raw !== undefined && raw !== '' ? Number(raw) : 0;
-        return acc + (isNaN(val) ? 0 : val);
-      }, 0);
-      return Math.round(sum * 100) / 100;
-    }
-
-    function calculateGradeInfo(total, maxTotal) {
-      const percent = maxTotal > 0 ? (total / maxTotal) * 100 : 0;
-      const sorted = (appData.gradeScale || DEFAULT_GRADE_SCALE).slice().sort((a, b) => Number(b.min) - Number(a.min));
-      for (const item of sorted) {
-        if (percent >= Number(item.min)) {
-          return { ...item, percent: Math.round(percent * 10) / 10 };
-        }
-      }
-      const last = sorted[sorted.length - 1] || DEFAULT_GRADE_SCALE[DEFAULT_GRADE_SCALE.length - 1];
-      return { ...last, percent: Math.round(percent * 10) / 10 };
-    }
-
-    // ==================== CLASS MANAGEMENT (RENAME, BACKUP BEFORE DELETE, RESTORE) ====================
     function renderClassSelector() {
       const sel = document.getElementById('class-selector');
       if (!sel) return;
-      sel.innerHTML = appData.classes.map(cls =>
-        `<option value="${escapeHtml(cls.id)}">${escapeHtml(cls.name)}</option>`
-      ).join('');
       const active = getActiveClass();
-      sel.value = active.id;
+      sel.innerHTML = appData.classes.map(cls =>
+        `<option value="${escapeHtml(cls.id)}" ${cls.id === active.id ? 'selected' : ''}>${escapeHtml(cls.name)} (${cls.students.length} คน)</option>`
+      ).join('');
     }
 
     function switchClass(classId) {
+      if (!appData.classes.some(c => c.id === classId)) return;
       appData.activeClassId = classId;
       activeRoomFilter = 'ALL';
       saveData();
+      renderClassSelector();
       renderAll();
     }
 
     function renderClassesManager() {
       const listEl = document.getElementById('classes-list');
       if (!listEl) return;
-      listEl.innerHTML = appData.classes.map(cls => `
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-2xl bg-amber-50/50 border border-amber-200">
-          <div class="flex-1 flex items-center gap-2 min-w-0">
-            <input
-              type="text"
-              id="rename-cls-${escapeHtml(cls.id)}"
-              value="${escapeHtml(cls.name)}"
-              onkeydown="if(event.key==='Enter'){renameClass('${escapeHtml(cls.id)}');}"
-              class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 text-sm font-semibold text-pastel-brown"
-            >
-            <span class="text-[11px] text-amber-700 bg-amber-100 px-2 py-1 rounded-lg whitespace-nowrap shrink-0">${cls.students.length} คน</span>
+      listEl.innerHTML = appData.classes.map(cls => {
+        const isActive = cls.id === appData.activeClassId;
+        const inputId = `edit-cls-name-${cls.id}`;
+        return `
+          <div class="p-3 rounded-2xl border ${isActive ? 'bg-amber-50/70 border-amber-300' : 'bg-pink-50/30 border-pink-100'} space-y-2">
+            <div class="flex items-center gap-2">
+              <input type="text" id="${escapeHtml(inputId)}" value="${escapeHtml(cls.name)}" onkeydown="if(event.key==='Enter'){saveClassName('${escapeHtml(cls.id)}', '${escapeHtml(inputId)}');}" class="flex-1 px-3 py-2 rounded-xl bg-white border border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 text-sm font-semibold text-pastel-brown">
+              <button type="button" onclick="saveClassName('${escapeHtml(cls.id)}', '${escapeHtml(inputId)}')" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm whitespace-nowrap transition active:scale-95">💾 บันทึกชื่อ</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap text-xs">
+              <span class="text-gray-500">
+                ${isActive ? '<span class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-800 font-semibold mr-1">กำลังเปิดอยู่</span>' : ''}
+                นักเรียน ${cls.students.length} คน • ${cls.columns.length} ช่องคะแนน
+              </span>
+              <div class="flex items-center gap-1.5">
+                ${!isActive ? `<button type="button" onclick="switchClass('${escapeHtml(cls.id)}');closeModal('modal-classes');" class="px-2.5 py-1 rounded-xl bg-white hover:bg-amber-100 text-amber-700 border border-amber-200 font-semibold">เปิดใช้</button>` : ''}
+                <button type="button" onclick="exportSingleClassBackupJSON('${escapeHtml(cls.id)}')" class="px-2.5 py-1 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold">📥 สำรอง</button>
+                <button type="button" onclick="confirmDeleteClass('${escapeHtml(cls.id)}')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-semibold">🗑️ ลบ</button>
+              </div>
+            </div>
           </div>
-          <div class="flex items-center justify-end gap-1.5 shrink-0">
-            <button onclick="renameClass('${escapeHtml(cls.id)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm transition active:scale-95" title="บันทึกชื่อวิชา">💾 บันทึกชื่อ</button>
-            <button onclick="backupSingleClassJSON('${escapeHtml(cls.id)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition active:scale-95" title="บันทึกไฟล์สำรองวิชานี้">📥 สำรอง</button>
-            <button onclick="confirmDeleteClass('${escapeHtml(cls.id)}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition active:scale-95" title="บันทึกสำรองและลบวิชา">🗑️ ลบ</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function createNewClass() {
       const input = document.getElementById('input-new-class');
-      const name = (input.value || '').trim();
+      const name = (input?.value || '').trim();
       if (!name) {
-        showToast('กรุณากรอกชื่อวิชา/กลุ่มเรียนค่ะ', 'warning');
+        showToast('กรุณากรอกชื่อวิชา/กลุ่มเรียนก่อนค่ะ', 'warning');
         return;
       }
       const newCls = {
@@ -1830,26 +1836,25 @@
       showToast(`เพิ่มวิชา "${name}" เรียบร้อยแล้วค่ะ ✨`);
     }
 
-    function renameClass(classId) {
-      const input = document.getElementById(`rename-cls-${classId}`);
-      if (!input) return;
+    function saveClassName(classId, inputId) {
+      const cls = appData.classes.find(c => c.id === classId);
+      const input = document.getElementById(inputId);
+      if (!cls || !input) return;
       const newName = input.value.trim();
       if (!newName) {
-        showToast('ชื่อวิชาห้ามเว้นว่างค่ะ', 'warning');
+        showToast('ชื่อวิชาต้องไม่เป็นช่องว่างค่ะ', 'warning');
         return;
       }
-      const cls = appData.classes.find(c => c.id === classId);
-      if (!cls) return;
       cls.name = newName;
       saveData();
       renderClassSelector();
       renderClassesManager();
-      showToast(`เปลี่ยนชื่อวิชาเป็น "${newName}" แล้วค่ะ 💾`);
+      showToast(`เปลี่ยนชื่อวิชาเป็น "${newName}" เรียบร้อยแล้วค่ะ 💾`);
     }
 
-    function backupSingleClassJSON(classId, prefix = 'สำรองวิชา') {
+    function exportSingleClassBackupJSON(classId, prefix = 'สำรองวิชา') {
       const cls = appData.classes.find(c => c.id === classId);
-      if (!cls) return false;
+      if (!cls) return;
       const payload = {
         type: 'kru_noon_single_class_backup',
         exportedAt: new Date().toISOString(),
@@ -1857,30 +1862,24 @@
       };
       const filename = `${prefix}_${sanitizeFilename(cls.name)}_${formatDateStamp()}.json`;
       downloadFileBlob(JSON.stringify(payload, null, 2), filename, 'application/json;charset=utf-8');
-      if (prefix === 'สำรองวิชา') {
-        showToast(`บันทึกไฟล์สำรองวิชา "${cls.name}" เรียบร้อยแล้วค่ะ 💾`);
-      }
-      return true;
+      showToast(`บันทึกไฟล์สำรองวิชา "${cls.name}" เรียบร้อยค่ะ 💾`);
     }
 
     function confirmDeleteClass(classId) {
       const cls = appData.classes.find(c => c.id === classId);
       if (!cls) return;
       openConfirmModal(
-        `ลบวิชา "${cls.name}"?`,
-        `ระบบจะบันทึกและดาวน์โหลดไฟล์สำรองของวิชานี้ (${cls.students.length} คน) เก็บไว้ให้ก่อนลบออกอัตโนมัติค่ะ`,
+        `บันทึกสำรองแล้วลบวิชา "${cls.name}"?`,
+        `ระบบจะดาวน์โหลดไฟล์สำรองข้อมูลวิชานี้ (นักเรียน ${cls.students.length} คน และคะแนนทั้งหมด) เก็บไว้ให้ก่อนลบออกอัตโนมัติค่ะ`,
         () => {
-          // 1. บันทึกไฟล์สำรองวิชานั้นก่อนลบออกเสมอ
-          backupSingleClassJSON(classId, 'สำรองก่อนลบวิชา');
+          // บันทึกวิชานั้นก่อนลบออกเสมอตามความต้องการของครูนุ่น
+          exportSingleClassBackupJSON(classId, 'สำรองก่อนลบวิชา');
 
-          // 2. ลบวิชานั้นออก
           appData.classes = appData.classes.filter(c => c.id !== classId);
-
-          // หากลบจนไม่เหลือวิชาเลย ให้สร้างวิชาเปล่าใหม่ 1 วิชาเพื่อให้แอพพร้อมใช้งานต่อทันที
           if (appData.classes.length === 0) {
-            const freshCls = {
+            appData.classes.push({
               id: generateId('cls'),
-              name: 'วิชาใหม่ 1',
+              name: 'วิชาใหม่ของครูนุ่น',
               columns: [
                 { id: generateId('col'), name: 'เก็บคะแนน 1', max: 20 },
                 { id: generateId('col'), name: 'เก็บคะแนน 2', max: 20 },
@@ -1889,19 +1888,17 @@
                 { id: generateId('col'), name: 'สอบปลายภาค', max: 20 }
               ],
               students: []
-            };
-            appData.classes.push(freshCls);
-            appData.activeClassId = freshCls.id;
-          } else if (appData.activeClassId === classId) {
-            appData.activeClassId = appData.classes[0].id;
+            });
           }
-
-          activeRoomFilter = 'ALL';
+          if (appData.activeClassId === classId) {
+            appData.activeClassId = appData.classes[0].id;
+            activeRoomFilter = 'ALL';
+          }
           saveData();
           renderClassSelector();
           renderClassesManager();
           renderAll();
-          showToast(`บันทึกสำรองและลบวิชา "${cls.name}" เรียบร้อยแล้วค่ะ 💾🗑️`);
+          showToast(`สำรองและลบวิชา "${cls.name}" เรียบร้อยแล้วค่ะ 🗑️`);
         }
       );
     }
@@ -1910,23 +1907,36 @@
       const file = event.target.files?.[0];
       event.target.value = '';
       if (!file) return;
+
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
           const parsed = JSON.parse(e.target.result);
-          const importedCls = parsed.classData || (parsed.name && Array.isArray(parsed.columns) ? parsed : null);
-          if (!importedCls) {
+          const rawClass = parsed?.classData || (parsed?.columns && parsed?.students ? parsed : null);
+          if (!rawClass || !Array.isArray(rawClass.columns)) {
             showToast('ไฟล์นี้ไม่ใช่ไฟล์สำรองรายวิชาที่ถูกต้องค่ะ', 'error');
             return;
           }
-          const newId = appData.classes.some(c => c.id === importedCls.id) ? generateId('cls') : (importedCls.id || generateId('cls'));
           const restored = {
-            id: newId,
-            name: String(importedCls.name || 'วิชาที่กู้คืน'),
-            columns: Array.isArray(importedCls.columns) && importedCls.columns.length > 0
-              ? importedCls.columns
-              : [{ id: generateId('col'), name: 'คะแนนเก็บ', max: 100 }],
-            students: Array.isArray(importedCls.students) ? importedCls.students : []
+            id: generateId('cls'),
+            name: String(rawClass.name || 'วิชาที่กู้คืน'),
+            columns: rawClass.columns.map(c => ({
+              id: String(c.id || generateId('col')),
+              name: String(c.name || 'คะแนน'),
+              max: Number(c.max) || 0
+            })),
+            students: Array.isArray(rawClass.students) ? rawClass.students.map((s, idx) => ({
+              id: generateId('stu'),
+              studentCode: String(s.studentCode || `${67001 + idx}`),
+              password: String(s.password || s.studentCode || `${67001 + idx}`),
+              no: Number(s.no) || (idx + 1),
+              gradeLevel: String(s.gradeLevel || ''),
+              room: String(s.room || ''),
+              name: String(s.name || ''),
+              nickname: String(s.nickname || ''),
+              avatar: s.avatar || null,
+              scores: s.scores && typeof s.scores === 'object' ? s.scores : {}
+            })) : []
           };
           appData.classes.push(restored);
           appData.activeClassId = restored.id;
@@ -1935,65 +1945,46 @@
           renderClassSelector();
           renderClassesManager();
           renderAll();
-          showToast(`กู้คืนวิชา "${restored.name}" (${restored.students.length} คน) เรียบร้อยแล้วค่ะ ✨`);
+          showToast(`กู้คืนวิชา "${restored.name}" (${restored.students.length} คน) เรียบร้อยค่ะ 📂✨`);
         } catch (err) {
-          showToast('อ่านไฟล์ JSON ไม่สำเร็จค่ะ', 'error');
+          showToast('ไม่สามารถอ่านไฟล์สำรองวิชานี้ได้ค่ะ', 'error');
         }
       };
-      reader.readAsText(file);
+      reader.readAsText(file, 'UTF-8');
     }
 
-    // ==================== SCORE COLUMNS MANAGER ====================
+    // ==================== SCORE COLUMNS MANAGEMENT ====================
     function renderColumnsEditor() {
-      const wrap = document.getElementById('columns-list');
-      if (!wrap) return;
-      wrap.innerHTML = tempColumns.map((col, idx) => `
-        <div class="flex items-center gap-2 bg-sky-50/50 p-2.5 rounded-2xl border border-sky-100">
-          <span class="text-xs font-bold text-sky-400 w-5 text-center">${idx + 1}</span>
-          <input
-            type="text"
-            value="${escapeHtml(col.name)}"
-            oninput="updateTempColumn(${idx}, 'name', this.value)"
-            placeholder="ชื่อช่องคะแนน"
-            class="flex-1 px-3 py-1.5 rounded-xl bg-white border border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm"
-          >
+      const container = document.getElementById('columns-list');
+      if (!container) return;
+      container.innerHTML = tempColumns.map((col, idx) => `
+        <div class="flex items-center gap-2 bg-sky-50/60 p-2.5 rounded-2xl border border-sky-100">
+          <span class="w-6 text-center text-xs font-bold text-sky-500">${idx + 1}</span>
+          <input type="text" value="${escapeHtml(col.name)}" oninput="updateTempColumn(${idx}, 'name', this.value)" placeholder="ชื่อช่องคะแนน" class="flex-1 px-3 py-1.5 rounded-xl bg-white border border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm">
           <div class="flex items-center gap-1 shrink-0">
-            <span class="text-[11px] text-gray-400">เต็ม</span>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              value="${col.max}"
-              oninput="updateTempColumn(${idx}, 'max', this.value)"
-              class="w-16 px-2 py-1.5 rounded-xl bg-white border border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-300 text-center text-sm font-semibold"
-            >
+            <span class="text-xs text-gray-400">เต็ม</span>
+            <input type="number" min="1" max="1000" value="${col.max}" oninput="updateTempColumn(${idx}, 'max', this.value)" class="w-16 px-2 py-1.5 rounded-xl bg-white border border-sky-200 focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm text-center font-bold text-sky-700">
           </div>
-          <button type="button" onclick="removeColumnRow(${idx})" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs shrink-0" title="ลบช่องนี้">🗑️</button>
+          <button type="button" onclick="removeColumnRow(${idx})" class="w-8 h-8 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs font-bold shrink-0" title="ลบช่องนี้">🗑️</button>
         </div>
       `).join('');
-      updateModalColumnsTotal();
+      updateColumnsTotalDisplay();
     }
 
-    function updateTempColumn(idx, field, val) {
+    function updateTempColumn(idx, field, value) {
       if (!tempColumns[idx]) return;
       if (field === 'max') {
-        tempColumns[idx].max = Math.max(0, Number(val) || 0);
-        updateModalColumnsTotal();
+        tempColumns[idx].max = Math.max(0, Number(value) || 0);
+        updateColumnsTotalDisplay();
       } else {
-        tempColumns[idx].name = val;
+        tempColumns[idx].name = value;
       }
-    }
-
-    function updateModalColumnsTotal() {
-      const total = calculateMaxTotal(tempColumns);
-      const el = document.getElementById('modal-columns-total');
-      if (el) el.textContent = `${total} คะแนน`;
     }
 
     function addColumnRow() {
       tempColumns.push({
         id: generateId('col'),
-        name: `ช่องคะแนน ${tempColumns.length + 1}`,
+        name: `งานที่ ${tempColumns.length + 1}`,
         max: 10
       });
       renderColumnsEditor();
@@ -2001,88 +1992,158 @@
 
     function removeColumnRow(idx) {
       if (tempColumns.length <= 1) {
-        showToast('ต้องมีช่องเก็บคะแนนอย่างน้อย 1 ช่องค่ะ', 'warning');
+        showToast('ต้องมีอย่างน้อย 1 ช่องคะแนนค่ะ', 'warning');
         return;
       }
       tempColumns.splice(idx, 1);
       renderColumnsEditor();
     }
 
-    function saveColumns() {
-      const cleaned = tempColumns.map((col, idx) => ({
-        id: col.id || generateId('col'),
-        name: String(col.name || '').trim() || `ช่องคะแนน ${idx + 1}`,
-        max: Math.max(1, Number(col.max) || 10)
-      }));
-      const cls = getActiveClass();
-      cls.columns = cleaned;
-      saveData();
-      closeModal('modal-columns');
-      renderAll();
-      showToast('บันทึกช่องเก็บคะแนนเรียบร้อยแล้วค่ะ 📊');
+    function updateColumnsTotalDisplay() {
+      const total = tempColumns.reduce((sum, c) => sum + (Number(c.max) || 0), 0);
+      const el = document.getElementById('modal-columns-total');
+      if (el) el.textContent = `${total} คะแนน`;
     }
 
-    // ==================== GRADE SCALE MANAGER ====================
+    function saveColumns() {
+      const valid = tempColumns
+        .map((c, idx) => ({
+          id: c.id || generateId('col'),
+          name: String(c.name || '').trim() || `คะแนน ${idx + 1}`,
+          max: Math.max(1, Number(c.max) || 10)
+        }));
+      if (valid.length === 0) {
+        showToast('ต้องมีอย่างน้อย 1 ช่องคะแนนค่ะ', 'warning');
+        return;
+      }
+      const cls = getActiveClass();
+      cls.columns = valid;
+      saveData();
+      renderAll();
+      closeModal('modal-columns');
+      showToast('บันทึกหัวข้อและช่องคะแนนเรียบร้อยแล้วค่ะ 📊✨');
+    }
+
+    // ==================== GRADE SCALE MANAGEMENT ====================
     function renderGradeScaleEditor() {
-      const wrap = document.getElementById('grade-scale-editor');
-      if (!wrap) return;
-      wrap.innerHTML = appData.gradeScale.map((item, idx) => `
-        <div class="flex items-center justify-between gap-2 bg-purple-50/40 px-3.5 py-2 rounded-2xl border border-purple-100">
+      const container = document.getElementById('grade-scale-editor');
+      if (!container) return;
+      container.innerHTML = appData.gradeScale.map((g, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-purple-50/50 px-3 py-2 rounded-2xl border border-purple-100">
           <div class="flex items-center gap-2">
-            <span class="inline-block min-w-[2.5rem] text-center px-2 py-0.5 rounded-xl border text-xs font-bold ${item.badgeClass}">เกรด ${escapeHtml(item.grade)}</span>
-            <span class="text-xs text-gray-500">${escapeHtml(item.label || '')}</span>
+            <span class="inline-block min-w-[2.5rem] text-center px-2 py-0.5 rounded-xl border text-xs font-bold ${g.badgeClass}">เกรด ${escapeHtml(g.grade)}</span>
+            <span class="text-xs text-gray-500">${escapeHtml(g.label || '')}</span>
           </div>
           <div class="flex items-center gap-1.5">
             <span class="text-xs text-gray-400">ตั้งแต่</span>
-            <input
-              type="number"
-              id="grade-min-${idx}"
-              min="0"
-              max="100"
-              value="${item.min}"
-              ${item.grade === '0' ? 'readonly' : ''}
-              class="w-16 px-2 py-1 rounded-xl bg-white border border-purple-200 text-center text-sm font-bold text-purple-700 ${item.grade === '0' ? 'opacity-60' : ''}"
-            >
+            <input type="number" min="0" max="100" id="grade-min-${idx}" value="${g.min}" ${g.grade === '0' ? 'readonly' : ''} class="w-16 px-2 py-1 rounded-xl bg-white border border-purple-200 text-center text-sm font-bold text-purple-700 ${g.grade === '0' ? 'opacity-60' : ''}">
             <span class="text-xs text-gray-400">%</span>
           </div>
         </div>
       `).join('');
     }
 
-    function resetGradeScaleDefault() {
-      appData.gradeScale = JSON.parse(JSON.stringify(DEFAULT_GRADE_SCALE));
-      renderGradeScaleEditor();
-      showToast('คืนค่าเกณฑ์มาตรฐานแล้ว กด "บันทึกเกณฑ์" เพื่อยืนยันค่ะ');
-    }
-
     function saveGradeScale() {
-      appData.gradeScale.forEach((item, idx) => {
+      const updated = appData.gradeScale.map((g, idx) => {
         const input = document.getElementById(`grade-min-${idx}`);
-        if (input && item.grade !== '0') {
-          item.min = Math.max(0, Math.min(100, Number(input.value) || 0));
-        }
+        const minVal = g.grade === '0' ? 0 : Math.min(100, Math.max(0, Number(input?.value) || 0));
+        return { ...g, min: minVal };
       });
+      appData.gradeScale = updated;
       saveData();
-      closeModal('modal-grades');
       renderAll();
+      closeModal('modal-grades');
       showToast('บันทึกเกณฑ์การตัดเกรดเรียบร้อยแล้วค่ะ 🎯');
     }
 
-    // ==================== ADD / EDIT / DELETE STUDENTS ====================
+    function resetGradeScaleDefault() {
+      appData.gradeScale = JSON.parse(JSON.stringify(DEFAULT_GRADE_SCALE));
+      renderGradeScaleEditor();
+      showToast('คืนค่าเกณฑ์ตัดเกรดมาตรฐานแล้ว กด "บันทึกเกณฑ์" เพื่อยืนยันค่ะ', 'info');
+    }
+
+    // ==================== ROOM HELPERS & STUDENT CRUD ====================
+    function formatRoomLabel(gradeLevel, room) {
+      const g = String(gradeLevel || '').trim();
+      const r = String(room || '').trim();
+      if (g && r) return `${g} ห้อง ${r}`;
+      if (g) return g;
+      if (r) return `ห้อง ${r}`;
+      return 'ไม่ระบุห้อง';
+    }
+
+    function getRoomKey(gradeLevel, room) {
+      return `${String(gradeLevel || '').trim()}||${String(room || '').trim()}`;
+    }
+
+    function getDistinctRoomsInClass(cls) {
+      const map = new Map();
+      (cls.students || []).forEach(stu => {
+        const key = getRoomKey(stu.gradeLevel, stu.room);
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            gradeLevel: String(stu.gradeLevel || '').trim(),
+            room: String(stu.room || '').trim(),
+            label: formatRoomLabel(stu.gradeLevel, stu.room),
+            count: 0
+          });
+        }
+        map.get(key).count++;
+      });
+      return Array.from(map.values()).sort((a, b) => a.label.localeCompare(b.label, 'th', { numeric: true }));
+    }
+
+    function getStudentsByRoomFilter(cls, roomKey) {
+      const list = cls.students || [];
+      if (!roomKey || roomKey === 'ALL') return list.slice();
+      return list.filter(stu => getRoomKey(stu.gradeLevel, stu.room) === roomKey);
+    }
+
+    function populateRoomSelectOptions(selectId, selectedValue = 'ALL') {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const cls = getActiveClass();
+      const rooms = getDistinctRoomsInClass(cls);
+      const allCount = (cls.students || []).length;
+
+      let html = `<option value="ALL">ทุกห้อง (${allCount} คน)</option>`;
+      rooms.forEach(rm => {
+        html += `<option value="${escapeHtml(rm.key)}">${escapeHtml(rm.label)} (${rm.count} คน)</option>`;
+      });
+      sel.innerHTML = html;
+
+      if (selectedValue !== 'ALL' && rooms.some(r => r.key === selectedValue)) {
+        sel.value = selectedValue;
+      } else {
+        sel.value = 'ALL';
+      }
+    }
+
+    function onRoomFilterChange(roomKey) {
+      activeRoomFilter = roomKey || 'ALL';
+      renderAll();
+    }
+
     function switchStudentTab(tab) {
       studentModalTab = tab;
       ['single', 'bulk', 'io'].forEach(t => {
-        const btn = document.getElementById(`tab-${t}`);
-        const form = document.getElementById(`form-student-${t}`);
-        if (btn) {
-          btn.className = t === tab
+        const tabBtn = document.getElementById(`tab-${t}`);
+        const formEl = document.getElementById(`form-student-${t}`);
+        if (tabBtn) {
+          tabBtn.className = t === tab
             ? 'py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold bg-white text-rose-600 shadow-sm transition'
             : 'py-2 px-1 rounded-xl text-xs sm:text-sm font-semibold text-gray-500 transition';
         }
-        if (form) form.classList.toggle('hidden', t !== tab);
+        if (formEl) {
+          formEl.classList.toggle('hidden', t !== tab);
+        }
       });
+
       const saveBtn = document.getElementById('btn-save-student');
-      if (saveBtn) saveBtn.classList.toggle('hidden', tab === 'io');
+      if (saveBtn) {
+        saveBtn.classList.toggle('hidden', tab === 'io');
+      }
       if (tab === 'io') {
         populateRoomSelectOptions('stu-io-room-select', activeRoomFilter);
       }
@@ -2094,27 +2155,28 @@
       document.getElementById('student-add-tabs').classList.remove('hidden');
       document.getElementById('edit-student-id').value = '';
 
-      // เติมชั้น/ห้องอัตโนมัติตามห้องที่กำลังกรองอยู่ หรือตามนักเรียนคนล่าสุด
       let defaultGrade = 'ป.5';
       let defaultRoom = '1';
-      if (activeRoomFilter !== 'ALL' && activeRoomFilter !== 'UNASSIGNED') {
+      if (activeRoomFilter !== 'ALL') {
         const [g, r] = activeRoomFilter.split('||');
-        defaultGrade = g || '';
-        defaultRoom = r || '';
+        if (g) defaultGrade = g;
+        if (r) defaultRoom = r;
       } else if (cls.students.length > 0) {
         const last = cls.students[cls.students.length - 1];
-        defaultGrade = last.gradeLevel || 'ป.5';
-        defaultRoom = last.room || '1';
+        if (last.gradeLevel) defaultGrade = last.gradeLevel;
+        if (last.room) defaultRoom = last.room;
       }
 
-      const roomStudents = cls.students.filter(s => getRoomKey(s.gradeLevel, s.room) === getRoomKey(defaultGrade, defaultRoom));
-      const nextNo = roomStudents.length > 0 ? Math.max(...roomStudents.map(s => Number(s.no) || 0)) + 1 : 1;
+      const roomStudents = getStudentsByRoomFilter(cls, getRoomKey(defaultGrade, defaultRoom));
+      const nextNo = roomStudents.length > 0
+        ? Math.max(...roomStudents.map(s => Number(s.no) || 0)) + 1
+        : 1;
 
       const numericCodes = cls.students.map(s => parseInt(s.studentCode, 10)).filter(n => !isNaN(n));
-      const nextCode = numericCodes.length > 0 ? String(Math.max(...numericCodes) + 1) : '67001';
+      const nextCode = numericCodes.length > 0 ? String(Math.max(...numericCodes) + 1) : `6700${cls.students.length + 1}`;
 
       document.getElementById('input-student-code').value = nextCode;
-      document.getElementById('input-student-password').value = '';
+      document.getElementById('input-student-password').value = nextCode;
       document.getElementById('input-student-name').value = '';
       document.getElementById('input-student-nickname').value = '';
       document.getElementById('input-student-gradelevel').value = defaultGrade;
@@ -2136,34 +2198,35 @@
 
       document.getElementById('modal-student-title').textContent = '✏️ แก้ไขข้อมูลนักเรียน';
       document.getElementById('student-add-tabs').classList.add('hidden');
-      switchStudentTab('single');
-
       document.getElementById('edit-student-id').value = stu.id;
+
       document.getElementById('input-student-code').value = stu.studentCode || '';
       document.getElementById('input-student-password').value = stu.password || stu.studentCode || '';
       document.getElementById('input-student-name').value = stu.name || '';
       document.getElementById('input-student-nickname').value = stu.nickname || '';
       document.getElementById('input-student-gradelevel').value = stu.gradeLevel || '';
       document.getElementById('input-student-room').value = stu.room || '';
-      document.getElementById('input-student-no').value = stu.no || 1;
+      document.getElementById('input-student-no').value = stu.no || '';
 
+      switchStudentTab('single');
       openModal('modal-student');
     }
 
     function saveStudent() {
       const cls = getActiveClass();
+      const editId = document.getElementById('edit-student-id').value;
 
-      if (studentModalTab === 'bulk') {
-        const rawText = document.getElementById('input-student-bulk').value || '';
+      if (studentModalTab === 'bulk' && !editId) {
+        const rawText = document.getElementById('input-student-bulk').value;
         const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         if (lines.length === 0) {
-          showToast('กรุณากรอกรายชื่อนักเรียนอย่างน้อย 1 บรรทัดค่ะ', 'warning');
+          showToast('กรุณากรอกรายชื่อนักเรียนอย่างน้อย 1 คนค่ะ', 'warning');
           return;
         }
         const gradeLevel = document.getElementById('input-bulk-gradelevel').value.trim();
         const room = document.getElementById('input-bulk-room').value.trim();
 
-        const roomStudents = cls.students.filter(s => getRoomKey(s.gradeLevel, s.room) === getRoomKey(gradeLevel, room));
+        const roomStudents = getStudentsByRoomFilter(cls, getRoomKey(gradeLevel, room));
         let nextNo = roomStudents.length > 0 ? Math.max(...roomStudents.map(s => Number(s.no) || 0)) + 1 : 1;
         const numericCodes = cls.students.map(s => parseInt(s.studentCode, 10)).filter(n => !isNaN(n));
         let nextCodeNum = numericCodes.length > 0 ? Math.max(...numericCodes) + 1 : 67001;
@@ -2171,8 +2234,7 @@
         let added = 0;
         lines.forEach(line => {
           const parts = line.split(/[,\t]/).map(p => p.trim()).filter(Boolean);
-          let code = '';
-          let name = '';
+          let code, name;
           if (parts.length >= 2) {
             code = parts[0];
             name = parts.slice(1).join(' ');
@@ -2197,26 +2259,33 @@
         });
 
         saveData();
-        closeModal('modal-student');
+        renderClassSelector();
         renderAll();
-        showToast(`เพิ่มนักเรียน ${added} คนเรียบร้อยแล้วค่ะ 🎉`);
+        closeModal('modal-student');
+        showToast(`เพิ่มนักเรียนจำนวน ${added} คนเรียบร้อยแล้วค่ะ 🎉`);
         return;
       }
 
-      // Single student add / edit
-      const editId = document.getElementById('edit-student-id').value;
+      // Single add / edit
       const code = document.getElementById('input-student-code').value.trim();
       const passInput = document.getElementById('input-student-password').value.trim();
       const name = document.getElementById('input-student-name').value.trim();
       const nickname = document.getElementById('input-student-nickname').value.trim();
       const gradeLevel = document.getElementById('input-student-gradelevel').value.trim();
       const room = document.getElementById('input-student-room').value.trim();
-      const no = Number(document.getElementById('input-student-no').value) || 1;
+      const no = Number(document.getElementById('input-student-no').value) || (cls.students.length + 1);
 
       if (!code || !name) {
-        showToast('กรุณากรอกรหัสนักเรียนและชื่อ-นามสกุลค่ะ', 'warning');
+        showToast('กรุณากรอกรหัสนักเรียนและชื่อ-นามสกุลให้ครบถ้วนค่ะ', 'warning');
         return;
       }
+
+      const duplicate = cls.students.find(s => s.id !== editId && String(s.studentCode || '').trim().toLowerCase() === code.toLowerCase());
+      if (duplicate) {
+        showToast(`รหัสนักเรียน "${code}" ซ้ำกับ ${duplicate.name} ในวิชานี้ค่ะ`, 'error');
+        return;
+      }
+
       const password = passInput || code;
 
       if (editId) {
@@ -2230,7 +2299,7 @@
           stu.room = room;
           stu.no = no;
         }
-        showToast(`แก้ไขข้อมูล "${name}" เรียบร้อยแล้วค่ะ ✨`);
+        showToast(`แก้ไขข้อมูล "${name}" เรียบร้อยแล้วค่ะ ✏️`);
       } else {
         cls.students.push({
           id: generateId('stu'),
@@ -2244,12 +2313,13 @@
           avatar: null,
           scores: {}
         });
-        showToast(`เพิ่ม "${name}" เรียบร้อยแล้วค่ะ 👧🏻`);
+        showToast(`เพิ่มนักเรียน "${name}" เรียบร้อยแล้วค่ะ 👧🏻✨`);
       }
 
       saveData();
-      closeModal('modal-student');
+      renderClassSelector();
       renderAll();
+      closeModal('modal-student');
     }
 
     function confirmDeleteStudent(studentId) {
@@ -2257,19 +2327,51 @@
       const stu = cls.students.find(s => s.id === studentId);
       if (!stu) return;
       openConfirmModal(
-        `ลบ "${stu.name}"?`,
-        'คะแนนทั้งหมดของนักเรียนคนนี้ในวิชานี้จะถูกลบออก',
+        `ลบข้อมูล "${stu.name}"?`,
+        `คะแนนทั้งหมดของ ${stu.name} ในวิชานี้จะถูกลบออก`,
         () => {
           cls.students = cls.students.filter(s => s.id !== studentId);
           saveData();
+          renderClassSelector();
           renderAll();
-          showToast(`ลบ "${stu.name}" ออกจากรายชื่อแล้วค่ะ`);
+          showToast(`ลบข้อมูล "${stu.name}" เรียบร้อยแล้วค่ะ`);
         }
       );
     }
 
-    // ==================== SCORE ENTRY & ENTER KEY NAVIGATION ====================
-    function updateScore(studentId, colId, rawVal, inputEl) {
+    // ==================== SCORE CALCULATIONS & LIVE KEYING ====================
+    function calculateMaxTotal(columns) {
+      return (columns || []).reduce((sum, c) => sum + (Number(c.max) || 0), 0);
+    }
+
+    function calculateStudentTotal(stu, columns) {
+      const scores = stu.scores || {};
+      const total = (columns || []).reduce((sum, col) => {
+        const raw = scores[col.id];
+        const val = raw !== undefined && raw !== '' ? Number(raw) : 0;
+        return sum + (isNaN(val) ? 0 : val);
+      }, 0);
+      return Math.round(total * 100) / 100;
+    }
+
+    function calculateGradeInfo(total, maxTotal) {
+      const percent = maxTotal > 0 ? Math.round(((total / maxTotal) * 100) * 10) / 10 : 0;
+      const sorted = [...appData.gradeScale].sort((a, b) => Number(b.min) - Number(a.min));
+      for (const item of sorted) {
+        if (percent >= Number(item.min)) {
+          return { ...item, percent };
+        }
+      }
+      return {
+        grade: '0',
+        min: 0,
+        label: 'ต่ำกว่าเกณฑ์',
+        badgeClass: 'bg-rose-100 text-rose-700 border-rose-300',
+        percent
+      };
+    }
+
+    function updateScore(studentId, colId, rawValue, inputEl) {
       const cls = getActiveClass();
       const stu = cls.students.find(s => s.id === studentId);
       const col = cls.columns.find(c => c.id === colId);
@@ -2277,26 +2379,28 @@
 
       if (!stu.scores) stu.scores = {};
 
-      if (rawVal === '' || rawVal === null || rawVal === undefined) {
+      if (rawValue === '' || rawValue === null || rawValue === undefined) {
         delete stu.scores[colId];
       } else {
-        let num = parseFloat(rawVal);
+        let num = parseFloat(rawValue);
         if (isNaN(num)) {
           delete stu.scores[colId];
+          if (inputEl) inputEl.value = '';
         } else {
           if (num < 0) num = 0;
           if (num > col.max) {
             num = col.max;
-            if (inputEl) inputEl.value = num;
             showToast(`คะแนนช่อง "${col.name}" สูงสุดคือ ${col.max} คะแนนค่ะ`, 'warning');
           }
-          stu.scores[colId] = Math.round(num * 100) / 100;
+          num = Math.round(num * 100) / 100;
+          stu.scores[colId] = num;
+          if (inputEl) inputEl.value = num;
         }
       }
 
       saveData();
 
-      // อัปเดตเฉพาะตัวเลขรวมและเกรดของนักเรียนคนนั้นทันที (ไม่รีเรนเดอร์ทั้งตาราง เพื่อให้กด Enter เลื่อนได้ลื่นไหล)
+      // อัปเดตคะแนนรวมและเกรดของนักเรียนคนนี้แบบเรียลไทม์ (ไม่ re-render ทั้งตาราง เพื่อไม่ให้หลุดโฟกัสตอนกด Enter)
       const maxTotal = calculateMaxTotal(cls.columns);
       const total = calculateStudentTotal(stu, cls.columns);
       const gradeInfo = calculateGradeInfo(total, maxTotal);
@@ -2309,7 +2413,76 @@
         el.className = `inline-block min-w-[2.5rem] text-center px-2.5 py-1 rounded-xl border text-xs font-bold ${gradeInfo.badgeClass}`;
       });
 
+      // ซิงค์ค่าข้ามมุมมอง table <-> cards หากมี
+      document.querySelectorAll(`input[data-stu-id="${studentId}"][data-col-id="${colId}"]`).forEach(inp => {
+        if (inp !== inputEl) {
+          inp.value = stu.scores[colId] !== undefined ? stu.scores[colId] : '';
+        }
+      });
+
       updateSummaryStats();
+    }
+
+    /**
+     * ไฮไลต์หัวข้อคอลัมน์และทั้งคอลัมน์ที่กำลังกรอก + แสดงแถบหัวข้อตามติดด้านบนเวลาเลื่อนลงให้คะแนนคนถัดไป
+     */
+    function onScoreInputFocus(inputEl) {
+      if (!inputEl) return;
+      if (blurBannerTimer) {
+        clearTimeout(blurBannerTimer);
+        blurBannerTimer = null;
+      }
+
+      inputEl.select();
+
+      const colIdx = inputEl.getAttribute('data-col');
+      const colName = inputEl.getAttribute('data-col-name') || '';
+      const colMax = inputEl.getAttribute('data-col-max') || '';
+      const stuName = inputEl.getAttribute('data-stu-name') || '';
+      const stuNo = inputEl.getAttribute('data-stu-no') || '-';
+      const stuRoom = inputEl.getAttribute('data-stu-room') || '';
+
+      // ไฮไลต์หัวคอลัมน์และเซลล์ในคอลัมน์นั้น
+      document.querySelectorAll('#score-table-head th[data-col-header]').forEach(th => {
+        th.classList.toggle('score-col-header-active', th.getAttribute('data-col-header') === colIdx);
+      });
+      document.querySelectorAll('#score-table-body td[data-col-cell]').forEach(td => {
+        td.classList.toggle('score-col-cell-active', td.getAttribute('data-col-cell') === colIdx);
+      });
+
+      // อัปเดตแถบเหนือหัวตาราง
+      const indicator = document.getElementById('active-score-indicator');
+      if (indicator && colName) {
+        indicator.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 flex-wrap">
+            <span class="px-2 py-0.5 rounded-lg bg-rose-500 text-white font-semibold">📌 กำลังกรอก: ${escapeHtml(colName)} (เต็ม ${escapeHtml(colMax)})</span>
+            <span class="text-pastel-brown font-semibold">เลขที่ ${escapeHtml(stuNo)} • ${escapeHtml(stuName)} ${stuRoom ? `(${escapeHtml(stuRoom)})` : ''}</span>
+          </span>
+        `;
+      }
+
+      // แสดงแถบหัวข้อคะแนนตามติดด้านบนสุดใต้ Header (ช่วยได้มากเวลาเลื่อนหน้าลงไปลึกๆ หรืออยู่โหมดการ์ด)
+      const stickyBanner = document.getElementById('sticky-active-score-banner');
+      const stickyContent = document.getElementById('sticky-banner-content');
+      if (stickyBanner && stickyContent && colName) {
+        stickyContent.innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full bg-white text-rose-600 font-bold shadow-sm">📌 หัวข้อ: ${escapeHtml(colName)} (เต็ม ${escapeHtml(colMax)})</span>
+          <span class="font-semibold">เลขที่ ${escapeHtml(stuNo)} • ${escapeHtml(stuName)}</span>
+          ${stuRoom ? `<span class="text-pink-100 text-[11px]">(${escapeHtml(stuRoom)})</span>` : ''}
+        `;
+        stickyBanner.classList.remove('hidden');
+      }
+    }
+
+    function onScoreInputBlur() {
+      blurBannerTimer = setTimeout(() => {
+        const activeEl = document.activeElement;
+        if (!activeEl || activeEl.getAttribute('data-score-input') !== '1') {
+          document.getElementById('sticky-active-score-banner')?.classList.add('hidden');
+          document.querySelectorAll('#score-table-head th[data-col-header]').forEach(th => th.classList.remove('score-col-header-active'));
+          document.querySelectorAll('#score-table-body td[data-col-cell]').forEach(td => td.classList.remove('score-col-cell-active'));
+        }
+      }, 150);
     }
 
     /**
@@ -2321,10 +2494,17 @@
       }
       event.preventDefault();
 
+      // บันทึกค่าของช่องปัจจุบันทันทีก่อนเลื่อน
+      const curr = event.target;
+      const stuId = curr.getAttribute('data-stu-id');
+      const colId = curr.getAttribute('data-col-id');
+      if (stuId && colId) {
+        updateScore(stuId, colId, curr.value, curr);
+      }
+
       const goingUp = event.key === 'ArrowUp' || (event.key === 'Enter' && event.shiftKey);
       const nextRowIdx = goingUp ? rowIdx - 1 : rowIdx + 1;
 
-      // ค้นหาช่องคะแนนของนักเรียนคนถัดไป (หรือก่อนหน้า) ในช่องคะแนนเดียวกัน
       let target = document.querySelector(
         `input[data-score-input="1"][data-view="${viewMode}"][data-row="${nextRowIdx}"][data-col="${colIdx}"]`
       );
@@ -2343,59 +2523,250 @@
       if (target) {
         target.focus();
         target.select();
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
       } else if (!goingUp && event.key === 'Enter') {
         event.target.blur();
         showToast('กรอกคะแนนครบทุกคนในช่องสุดท้ายแล้วค่ะ 🎉');
       }
     }
 
+    // ==================== BULK UNIFORM SCORE (ใส่คะแนนเท่ากันทุกคน) ====================
+    function renderBulkScoreModal() {
+      const cls = getActiveClass();
+      const colSel = document.getElementById('bulk-score-col');
+      if (colSel) {
+        colSel.innerHTML = cls.columns.map(col =>
+          `<option value="${escapeHtml(col.id)}">${escapeHtml(col.name)} (เต็ม ${col.max})</option>`
+        ).join('');
+      }
+      populateRoomSelectOptions('bulk-score-room', activeRoomFilter);
+      const valInput = document.getElementById('bulk-score-value');
+      if (valInput) valInput.value = '';
+      const onlyEmptyEl = document.getElementById('bulk-score-only-empty');
+      if (onlyEmptyEl) onlyEmptyEl.checked = false;
+      onBulkScoreColChange();
+    }
+
+    function onBulkScoreColChange() {
+      const cls = getActiveClass();
+      const colId = document.getElementById('bulk-score-col')?.value;
+      const col = cls.columns.find(c => c.id === colId) || cls.columns[0];
+      if (!col) return;
+      const valInput = document.getElementById('bulk-score-value');
+      if (valInput) valInput.max = col.max;
+      const hint = document.getElementById('bulk-score-max-hint');
+      if (hint) hint.textContent = `เต็ม ${col.max} คะแนน`;
+      updateBulkScorePreview();
+    }
+
+    function setBulkScoreQuickValue(mode) {
+      const cls = getActiveClass();
+      const colId = document.getElementById('bulk-score-col')?.value;
+      const col = cls.columns.find(c => c.id === colId);
+      const valInput = document.getElementById('bulk-score-value');
+      if (!col || !valInput) return;
+
+      if (mode === 'full') {
+        valInput.value = col.max;
+      } else if (mode === 'zero') {
+        valInput.value = 0;
+      } else if (mode === 'clear') {
+        const roomKey = document.getElementById('bulk-score-room')?.value || 'ALL';
+        const targets = getStudentsByRoomFilter(cls, roomKey);
+        if (targets.length === 0) {
+          showToast('ไม่มีนักเรียนในห้องที่เลือกค่ะ', 'warning');
+          return;
+        }
+        openConfirmModal(
+          `ล้างคะแนนช่อง "${col.name}"?`,
+          `คะแนนในช่องนี้ของนักเรียนที่เลือก (${targets.length} คน) จะถูกเคลียร์เป็นช่องว่าง`,
+          () => {
+            targets.forEach(stu => {
+              if (stu.scores) delete stu.scores[col.id];
+            });
+            saveData();
+            renderAll();
+            closeModal('modal-bulk-score');
+            showToast(`ล้างคะแนนช่อง "${col.name}" จำนวน ${targets.length} คนเรียบร้อยค่ะ 🧹`);
+          }
+        );
+      }
+    }
+
+    function updateBulkScorePreview() {
+      const cls = getActiveClass();
+      const colId = document.getElementById('bulk-score-col')?.value;
+      const roomKey = document.getElementById('bulk-score-room')?.value || 'ALL';
+      const onlyEmpty = document.getElementById('bulk-score-only-empty')?.checked;
+      const previewEl = document.getElementById('bulk-score-preview');
+      if (!previewEl) return;
+
+      const roomStudents = getStudentsByRoomFilter(cls, roomKey);
+      const targetStudents = onlyEmpty
+        ? roomStudents.filter(stu => !stu.scores || stu.scores[colId] === undefined || stu.scores[colId] === '')
+        : roomStudents;
+
+      previewEl.textContent = onlyEmpty
+        ? `จะใส่คะแนนให้เฉพาะคนที่ยังว่างอยู่ ${targetStudents.length} คน (จากทั้งหมด ${roomStudents.length} คน)`
+        : `จะใส่คะแนนเท่ากันให้นักเรียนทั้งหมด ${targetStudents.length} คน`;
+    }
+
+    function applyBulkScoreFromModal() {
+      const cls = getActiveClass();
+      const colId = document.getElementById('bulk-score-col')?.value;
+      const col = cls.columns.find(c => c.id === colId);
+      const roomKey = document.getElementById('bulk-score-room')?.value || 'ALL';
+      const onlyEmpty = document.getElementById('bulk-score-only-empty')?.checked;
+      const rawVal = document.getElementById('bulk-score-value')?.value;
+
+      if (!col) return;
+      if (rawVal === '' || rawVal === null || rawVal === undefined) {
+        showToast('กรุณากรอกตัวเลขคะแนนที่ต้องการใส่ให้ทุกคนค่ะ', 'warning');
+        return;
+      }
+
+      let num = parseFloat(rawVal);
+      if (isNaN(num)) {
+        showToast('กรุณากรอกเป็นตัวเลขที่ถูกต้องค่ะ', 'warning');
+        return;
+      }
+      if (num < 0) num = 0;
+      if (num > col.max) {
+        num = col.max;
+        showToast(`ปรับเป็นคะแนนเต็มสูงสุดของช่องนี้ (${col.max} คะแนน) ค่ะ`, 'info');
+      }
+      num = Math.round(num * 100) / 100;
+
+      const roomStudents = getStudentsByRoomFilter(cls, roomKey);
+      const targetStudents = onlyEmpty
+        ? roomStudents.filter(stu => !stu.scores || stu.scores[col.id] === undefined || stu.scores[col.id] === '')
+        : roomStudents;
+
+      if (targetStudents.length === 0) {
+        showToast('ไม่มีนักเรียนที่ตรงเงื่อนไขให้ใส่คะแนนค่ะ', 'warning');
+        return;
+      }
+
+      targetStudents.forEach(stu => {
+        if (!stu.scores) stu.scores = {};
+        stu.scores[col.id] = num;
+      });
+
+      saveData();
+      renderAll();
+      closeModal('modal-bulk-score');
+      showToast(`ใส่คะแนน ${num} ช่อง "${col.name}" ให้ทุกคน (${targetStudents.length} คน) เรียบร้อยค่ะ ✨`);
+    }
+
+    /**
+     * ใส่คะแนนเท่ากันทุกคนจากช่องกรอกด่วนบนหัวตารางของคอลัมน์นั้นๆ
+     */
+    function applyQuickColumnScore(colId, inputId) {
+      const cls = getActiveClass();
+      const col = cls.columns.find(c => c.id === colId);
+      const inputEl = document.getElementById(inputId);
+      if (!col || !inputEl) return;
+
+      const rawVal = inputEl.value;
+      if (rawVal === '' || rawVal === null || rawVal === undefined) {
+        showToast(`กรุณาพิมพ์ตัวเลขในช่อง "${col.name}" ก่อนกด ✓ ค่ะ`, 'warning');
+        inputEl.focus();
+        return;
+      }
+
+      let num = parseFloat(rawVal);
+      if (isNaN(num)) {
+        showToast('กรุณากรอกเป็นตัวเลขที่ถูกต้องค่ะ', 'warning');
+        return;
+      }
+      if (num < 0) num = 0;
+      if (num > col.max) {
+        num = col.max;
+        inputEl.value = num;
+        showToast(`คะแนนช่อง "${col.name}" สูงสุดคือ ${col.max} คะแนนค่ะ`, 'warning');
+      }
+      num = Math.round(num * 100) / 100;
+
+      const visibleStudents = getFilteredSortedStudents();
+      if (visibleStudents.length === 0) {
+        showToast('ไม่มีรายชื่อนักเรียนในตารางขณะนี้ค่ะ', 'warning');
+        return;
+      }
+
+      const executeFill = () => {
+        visibleStudents.forEach(stu => {
+          if (!stu.scores) stu.scores = {};
+          stu.scores[col.id] = num;
+        });
+        saveData();
+        renderAll();
+        showToast(`ใส่คะแนน ${num} ช่อง "${col.name}" ให้ทุกคน (${visibleStudents.length} คน) เรียบร้อยค่ะ ✨`);
+      };
+
+      const hasExisting = visibleStudents.some(stu => stu.scores && stu.scores[col.id] !== undefined && stu.scores[col.id] !== '');
+      if (hasExisting) {
+        openConfirmModal(
+          `ใส่คะแนน ${num} ให้ทุกคน?`,
+          `ช่อง "${col.name}" มีคะแนนเดิมอยู่แล้ว ยืนยันใส่คะแนน ${num} ทับทุกคนในรายการนี้ (${visibleStudents.length} คน) ใช่ไหมคะ?`,
+          executeFill
+        );
+      } else {
+        executeFill();
+      }
+    }
+
     // ==================== RENDER DASHBOARD & STUDENT VIEWS ====================
     function renderAll() {
       populateRoomSelectOptions('room-filter-select', activeRoomFilter);
-      activeRoomFilter = document.getElementById('room-filter-select')?.value || 'ALL';
+      const roomSel = document.getElementById('room-filter-select');
+      if (roomSel) activeRoomFilter = roomSel.value || 'ALL';
+
       updateSummaryStats();
       renderStudentViews();
     }
 
     function updateSummaryStats() {
       const cls = getActiveClass();
-      const students = getStudentsByRoomFilter(cls, activeRoomFilter);
       const maxTotal = calculateMaxTotal(cls.columns);
+      const students = getStudentsByRoomFilter(cls, activeRoomFilter);
 
-      // Warning banner if total max != 100
-      const warningEl = document.getElementById('max-score-warning');
-      const warnTotalEl = document.getElementById('warning-max-total');
-      if (warningEl && warnTotalEl) {
-        warnTotalEl.textContent = maxTotal;
-        warningEl.classList.toggle('hidden', maxTotal === 100);
+      // Warning if maxTotal !== 100
+      const warnEl = document.getElementById('max-score-warning');
+      const warnMax = document.getElementById('warning-max-total');
+      if (warnEl && warnMax) {
+        if (maxTotal !== 100) {
+          warnMax.textContent = maxTotal;
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.classList.add('hidden');
+        }
       }
 
-      const maxBadge = document.getElementById('total-max-badge');
-      if (maxBadge) maxBadge.textContent = `คะแนนเต็มรวม ${maxTotal}`;
+      const totalMaxBadge = document.getElementById('total-max-badge');
+      if (totalMaxBadge) totalMaxBadge.textContent = `คะแนนเต็มรวม ${maxTotal}`;
 
-      const totals = students.map(stu => calculateStudentTotal(stu, cls.columns));
+      const totals = students.map(s => calculateStudentTotal(s, cls.columns));
       const count = students.length;
       const avg = count > 0 ? (totals.reduce((a, b) => a + b, 0) / count) : 0;
-      const maxScore = count > 0 ? Math.max(...totals) : 0;
+      const maxVal = count > 0 ? Math.max(...totals) : 0;
 
       const gradeCounts = {};
-      (appData.gradeScale || DEFAULT_GRADE_SCALE).forEach(g => { gradeCounts[g.grade] = 0; });
+      appData.gradeScale.forEach(g => { gradeCounts[g.grade] = 0; });
 
-      students.forEach(stu => {
-        const total = calculateStudentTotal(stu, cls.columns);
-        const gInfo = calculateGradeInfo(total, maxTotal);
-        if (gradeCounts[gInfo.grade] !== undefined) gradeCounts[gInfo.grade]++;
+      students.forEach(s => {
+        const t = calculateStudentTotal(s, cls.columns);
+        const gi = calculateGradeInfo(t, maxTotal);
+        gradeCounts[gi.grade] = (gradeCounts[gi.grade] || 0) + 1;
       });
 
       document.getElementById('stat-count').textContent = count;
       document.getElementById('stat-avg').textContent = avg.toFixed(1);
-      document.getElementById('stat-max').textContent = maxScore;
+      document.getElementById('stat-max').textContent = maxVal;
       document.getElementById('stat-grade4').textContent = gradeCounts['4'] || 0;
 
-      const summaryBar = document.getElementById('grade-summary-bar');
-      if (summaryBar) {
-        summaryBar.innerHTML = (appData.gradeScale || DEFAULT_GRADE_SCALE).map(g => `
+      const barEl = document.getElementById('grade-summary-bar');
+      if (barEl) {
+        barEl.innerHTML = appData.gradeScale.map(g => `
           <div class="rounded-2xl border p-2 text-center ${g.badgeClass}">
             <div class="text-[11px] font-semibold opacity-80">เกรด ${escapeHtml(g.grade)}</div>
             <div class="font-cute font-bold text-base sm:text-lg">${gradeCounts[g.grade] || 0}</div>
@@ -2406,27 +2777,26 @@
 
     function setViewMode(mode) {
       currentViewMode = mode;
-      const tableWrap = document.getElementById('table-view-container');
-      const cardsWrap = document.getElementById('cards-view-container');
+      const tableEl = document.getElementById('table-view-container');
+      const cardsEl = document.getElementById('cards-view-container');
       const btnTable = document.getElementById('btn-view-table');
       const btnCards = document.getElementById('btn-view-cards');
 
       if (mode === 'table') {
-        tableWrap.classList.remove('hidden');
-        cardsWrap.classList.add('hidden');
+        tableEl.classList.remove('hidden');
+        cardsEl.classList.add('hidden');
         btnTable.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-rose-500 text-white shadow-sm';
         btnCards.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition text-gray-500 hover:text-rose-500';
       } else {
-        tableWrap.classList.add('hidden');
-        cardsWrap.classList.remove('hidden');
-        btnCards.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-rose-500 text-white shadow-sm';
+        tableEl.classList.add('hidden');
+        cardsEl.classList.remove('hidden');
         btnTable.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition text-gray-500 hover:text-rose-500';
+        btnCards.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-rose-500 text-white shadow-sm';
       }
     }
 
-    function renderStudentViews() {
+    function getFilteredSortedStudents() {
       const cls = getActiveClass();
-      const maxTotal = calculateMaxTotal(cls.columns);
       const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
       const sortBy = document.getElementById('sort-select')?.value || 'no';
 
@@ -2450,30 +2820,55 @@
         if (sortBy === 'name') return String(a.name || '').localeCompare(String(b.name || ''), 'th');
         if (sortBy === 'score-desc') return calculateStudentTotal(b, cls.columns) - calculateStudentTotal(a, cls.columns);
         if (sortBy === 'score-asc') return calculateStudentTotal(a, cls.columns) - calculateStudentTotal(b, cls.columns);
-        // default: by room then no
         const roomCmp = formatRoomLabel(a.gradeLevel, a.room).localeCompare(formatRoomLabel(b.gradeLevel, b.room), 'th', { numeric: true });
         if (roomCmp !== 0) return roomCmp;
         return (Number(a.no) || 0) - (Number(b.no) || 0);
       });
 
-      // Render Table View (with sticky left columns so student info follows when scrolling right)
+      return students;
+    }
+
+    function renderStudentViews() {
+      const cls = getActiveClass();
+      const maxTotal = calculateMaxTotal(cls.columns);
+      const students = getFilteredSortedStudents();
+
+      // 1. Render Table View (Sticky top column headers + Sticky left student identity + Quick uniform score box)
       const thead = document.getElementById('score-table-head');
       const tbody = document.getElementById('score-table-body');
       const emptyState = document.getElementById('empty-state-table');
 
       thead.innerHTML = `
         <tr>
-          <th class="sticky left-0 z-20 w-[44px] min-w-[44px] max-w-[44px] sm:w-[54px] sm:min-w-[54px] sm:max-w-[54px] py-3 px-1.5 sm:px-2 text-center whitespace-nowrap bg-[#FFF0F5] border-b border-pink-100">เลขที่</th>
-          <th class="sticky left-[44px] sm:left-[54px] z-20 min-w-[160px] max-w-[175px] sm:min-w-[225px] sm:max-w-[255px] py-3 px-2.5 sm:px-3 whitespace-nowrap bg-[#FFF0F5] border-b border-r-2 border-pink-200 shadow-[4px_0_10px_-4px_rgba(244,63,94,0.18)]">นักเรียน / รหัส / ชั้น ห้อง</th>
-          ${cls.columns.map(col => `
-            <th class="py-3 px-2 text-center whitespace-nowrap bg-rose-50/70 border-b border-pink-100">
-              <div class="font-semibold">${escapeHtml(col.name)}</div>
+          <th class="sticky top-0 left-0 z-30 w-[44px] min-w-[44px] max-w-[44px] sm:w-[54px] sm:min-w-[54px] sm:max-w-[54px] py-3 px-1.5 sm:px-2 text-center whitespace-nowrap bg-[#FFF0F5] border-b-2 border-pink-200 align-middle">เลขที่</th>
+          <th class="sticky top-0 left-[44px] sm:left-[54px] z-30 min-w-[160px] max-w-[175px] sm:min-w-[225px] sm:max-w-[255px] py-3 px-2.5 sm:px-3 whitespace-nowrap bg-[#FFF0F5] border-b-2 border-r-2 border-pink-200 shadow-[4px_0_10px_-4px_rgba(244,63,94,0.18)] align-middle">นักเรียน / รหัส / ชั้น ห้อง</th>
+          ${cls.columns.map((col, colIdx) => `
+            <th data-col-header="${colIdx}" class="sticky top-0 z-20 py-2.5 px-2 text-center whitespace-nowrap bg-[#FFF5F7] border-b-2 border-pink-200 transition-colors align-top">
+              <div class="font-semibold text-xs sm:text-sm leading-tight">${escapeHtml(col.name)}</div>
               <div class="text-[11px] font-normal text-pink-400">เต็ม ${col.max}</div>
+              <div class="mt-1.5 flex items-center justify-center gap-1" title="พิมพ์เลขแล้วกด ✓ เพื่อใส่คะแนนเท่ากันทุกคนในช่องนี้">
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="${col.max}"
+                  id="quick-fill-${escapeHtml(col.id)}"
+                  placeholder="ใส่ทุกคน"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();applyQuickColumnScore('${escapeHtml(col.id)}', 'quick-fill-${escapeHtml(col.id)}');}"
+                  class="w-14 px-1 py-0.5 rounded-lg bg-white border border-violet-200 focus:outline-none focus:ring-2 focus:ring-violet-300 text-center text-[11px] font-semibold text-violet-700 placeholder:text-gray-300"
+                >
+                <button
+                  type="button"
+                  onclick="applyQuickColumnScore('${escapeHtml(col.id)}', 'quick-fill-${escapeHtml(col.id)}')"
+                  class="px-1.5 py-0.5 rounded-lg bg-violet-500 hover:bg-violet-600 text-white text-[10px] font-bold shadow-sm transition active:scale-95"
+                  title="ใส่คะแนนเท่ากันให้ทุกคน"
+                >✓</button>
+              </div>
             </th>
           `).join('')}
-          <th class="py-3 px-3 text-center whitespace-nowrap bg-rose-50/70 border-b border-pink-100">รวม<div class="text-[11px] font-normal text-pink-400">(${maxTotal})</div></th>
-          <th class="py-3 px-3 text-center whitespace-nowrap bg-rose-50/70 border-b border-pink-100">เกรด</th>
-          <th class="py-3 px-3 text-center whitespace-nowrap bg-rose-50/70 border-b border-pink-100">จัดการ</th>
+          <th class="sticky top-0 z-20 py-3 px-3 text-center whitespace-nowrap bg-[#FFF5F7] border-b-2 border-pink-200 align-middle">รวม<div class="text-[11px] font-normal text-pink-400">(${maxTotal})</div></th>
+          <th class="sticky top-0 z-20 py-3 px-3 text-center whitespace-nowrap bg-[#FFF5F7] border-b-2 border-pink-200 align-middle">เกรด</th>
+          <th class="sticky top-0 z-20 py-3 px-3 text-center whitespace-nowrap bg-[#FFF5F7] border-b-2 border-pink-200 align-middle">จัดการ</th>
         </tr>
       `;
 
@@ -2509,7 +2904,7 @@
               ${cls.columns.map((col, colIdx) => {
                 const val = stu.scores && stu.scores[col.id] !== undefined ? stu.scores[col.id] : '';
                 return `
-                  <td class="py-2 px-1.5 text-center border-b border-pink-50">
+                  <td data-col-cell="${colIdx}" class="py-2 px-1.5 text-center border-b border-pink-50 transition-colors">
                     <input
                       type="number"
                       step="0.5"
@@ -2522,80 +2917,87 @@
                       data-view="table"
                       data-row="${rowIdx}"
                       data-col="${colIdx}"
+                      data-stu-id="${escapeHtml(stu.id)}"
+                      data-col-id="${escapeHtml(col.id)}"
                       data-col-name="${escapeHtml(col.name)}"
-                      onfocus="this.select()"
+                      data-col-max="${col.max}"
+                      data-stu-name="${escapeHtml(stu.name)}"
+                      data-stu-no="${stu.no || '-'}"
+                      data-stu-room="${escapeHtml(roomLabel)}"
+                      onfocus="onScoreInputFocus(this)"
+                      onblur="onScoreInputBlur()"
                       onkeydown="handleScoreKeydown(event, 'table', ${rowIdx}, ${colIdx})"
-                      onchange="updateScore('${stu.id}', '${col.id}', this.value, this)"
+                      onchange="updateScore('${escapeHtml(stu.id)}', '${escapeHtml(col.id)}', this.value, this)"
                       class="w-16 px-2 py-1.5 rounded-xl bg-pink-50/40 border border-pink-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-400 text-center text-sm font-semibold text-pastel-brown"
                     >
                   </td>
                 `;
               }).join('')}
               <td class="py-2.5 px-3 text-center border-b border-pink-50">
-                <span data-total-for="${stu.id}" class="font-cute font-bold text-base text-rose-600">${total}</span>
+                <span data-total-for="${escapeHtml(stu.id)}" class="font-cute font-bold text-base text-rose-600">${total}</span>
               </td>
               <td class="py-2.5 px-3 text-center border-b border-pink-50">
-                <span data-grade-for="${stu.id}" class="inline-block min-w-[2.5rem] text-center px-2.5 py-1 rounded-xl border text-xs font-bold ${gradeInfo.badgeClass}">${escapeHtml(gradeInfo.grade)}</span>
+                <span data-grade-for="${escapeHtml(stu.id)}" class="inline-block min-w-[2.5rem] text-center px-2.5 py-1 rounded-xl border text-xs font-bold ${gradeInfo.badgeClass}">${escapeHtml(gradeInfo.grade)}</span>
               </td>
               <td class="py-2.5 px-3 text-center whitespace-nowrap border-b border-pink-50">
-                <button onclick="openEditStudentModal('${stu.id}')" class="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 text-xs mr-1" title="แก้ไขข้อมูล">✏️</button>
-                <button onclick="confirmDeleteStudent('${stu.id}')" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs" title="ลบนักเรียน">🗑️</button>
+                <button onclick="openEditStudentModal('${escapeHtml(stu.id)}')" class="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 text-xs mr-1" title="แก้ไขข้อมูล">✏️</button>
+                <button onclick="confirmDeleteStudent('${escapeHtml(stu.id)}')" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs" title="ลบนักเรียน">🗑️</button>
               </td>
             </tr>
           `;
         }).join('');
       }
 
-      // Render Cards View
-      const cardsWrap = document.getElementById('cards-view-container');
+      // 2. Render Cards View (Mobile-friendly)
+      const cardsEl = document.getElementById('cards-view-container');
       if (students.length === 0) {
-        cardsWrap.innerHTML = `
-          <div class="col-span-full bg-white rounded-3xl py-12 px-4 text-center cute-shadow border border-pink-100">
+        cardsEl.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-10 text-center cute-shadow border border-pink-100">
             <div class="text-4xl mb-2">🌸</div>
-            <p class="font-cute font-bold text-rose-500 text-lg">ไม่พบรายชื่อนักเรียน</p>
-            <p class="text-xs sm:text-sm text-gray-400 mb-4">ลองเปลี่ยนคำค้นหา หรือกดปุ่มเพิ่มนักเรียนได้เลยค่ะ</p>
+            <p class="font-cute font-bold text-rose-500 text-lg">ยังไม่มีรายชื่อนักเรียน</p>
+            <p class="text-xs sm:text-sm text-gray-400 mb-4">กดปุ่ม "เพิ่มนักเรียน" เพื่อเริ่มต้นเก็บคะแนนได้เลยค่ะ</p>
             <button onclick="openAddStudentModal()" class="px-5 py-2.5 rounded-2xl bg-rose-400 hover:bg-rose-500 text-white text-sm font-semibold shadow-sm transition">
-              ➕ เพิ่มนักเรียน
+              ➕ เพิ่มนักเรียนคนแรก
             </button>
           </div>
         `;
       } else {
-        cardsWrap.innerHTML = students.map((stu, rowIdx) => {
+        cardsEl.innerHTML = students.map((stu, rowIdx) => {
           const total = calculateStudentTotal(stu, cls.columns);
           const gradeInfo = calculateGradeInfo(total, maxTotal);
           const roomLabel = formatRoomLabel(stu.gradeLevel, stu.room);
 
           return `
-            <div class="bg-white rounded-3xl p-4 cute-shadow border border-pink-100 focus-within:border-rose-300 focus-within:ring-2 focus-within:ring-rose-100 flex flex-col justify-between gap-3 transition">
+            <div class="bg-white rounded-3xl p-4 cute-shadow border border-pink-100 flex flex-col justify-between gap-3">
               <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-11 h-11 rounded-2xl bg-pink-100 flex items-center justify-center text-lg shrink-0 overflow-hidden border-2 border-pink-50">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-11 h-11 rounded-2xl bg-pink-100 flex items-center justify-center text-lg shrink-0 overflow-hidden border border-pink-200">
                     ${stu.avatar ? `<img src="${stu.avatar}" alt="avatar" class="w-full h-full object-cover">` : '👧🏻'}
                   </div>
                   <div class="min-w-0">
-                    <h3 class="font-bold text-sm text-pastel-brown truncate">
-                      ${escapeHtml(stu.name)} ${stu.nickname ? `<span class="text-xs font-medium text-pink-500">(${escapeHtml(stu.nickname)})</span>` : ''}
-                    </h3>
-                    <div class="flex items-center gap-1.5 flex-wrap text-[11px] mt-0.5">
-                      <span class="bg-pink-50 text-rose-500 px-2 py-0.5 rounded-lg font-semibold">🪪 ${escapeHtml(stu.studentCode)}</span>
-                      <span class="bg-sky-50 text-sky-600 px-2 py-0.5 rounded-lg font-medium">${escapeHtml(roomLabel)}</span>
-                      <span class="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg font-medium">เลขที่ ${stu.no || '-'}</span>
+                    <div class="font-cute font-bold text-sm sm:text-base text-pastel-brown truncate">
+                      ${stu.no ? `<span class="text-rose-500">#${stu.no}</span> ` : ''}${escapeHtml(stu.name)}
+                    </div>
+                    ${stu.nickname ? `<div class="text-xs font-medium text-pink-500">ชื่อเล่น: ${escapeHtml(stu.nickname)}</div>` : ''}
+                    <div class="flex items-center gap-1 flex-wrap mt-1 text-[11px]">
+                      <span class="bg-pink-50 text-rose-500 px-1.5 py-0.5 rounded-md font-medium">🪪 ${escapeHtml(stu.studentCode)}</span>
+                      <span class="bg-sky-50 text-sky-600 px-1.5 py-0.5 rounded-md font-medium">${escapeHtml(roomLabel)}</span>
                     </div>
                   </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button onclick="openEditStudentModal('${stu.id}')" class="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 text-xs">✏️</button>
-                  <button onclick="confirmDeleteStudent('${stu.id}')" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs">🗑️</button>
+                  <button onclick="openEditStudentModal('${escapeHtml(stu.id)}')" class="p-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 text-xs" title="แก้ไข">✏️</button>
+                  <button onclick="confirmDeleteStudent('${escapeHtml(stu.id)}')" class="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 text-xs" title="ลบ">🗑️</button>
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 gap-2">
+              <div class="space-y-2">
                 ${cls.columns.map((col, colIdx) => {
                   const val = stu.scores && stu.scores[col.id] !== undefined ? stu.scores[col.id] : '';
                   return `
-                    <div class="bg-pink-50/40 rounded-2xl p-2 border border-pink-100 flex items-center justify-between gap-1.5">
+                    <div class="flex items-center justify-between gap-2 bg-pink-50/40 px-3 py-1.5 rounded-2xl border border-pink-100">
                       <div class="min-w-0">
-                        <div class="text-[11px] font-medium text-gray-600 truncate">${escapeHtml(col.name)}</div>
+                        <div class="text-xs font-semibold text-pastel-brown truncate">${escapeHtml(col.name)}</div>
                         <div class="text-[10px] text-pink-400">เต็ม ${col.max}</div>
                       </div>
                       <input
@@ -2610,11 +3012,18 @@
                         data-view="cards"
                         data-row="${rowIdx}"
                         data-col="${colIdx}"
+                        data-stu-id="${escapeHtml(stu.id)}"
+                        data-col-id="${escapeHtml(col.id)}"
                         data-col-name="${escapeHtml(col.name)}"
-                        onfocus="this.select()"
+                        data-col-max="${col.max}"
+                        data-stu-name="${escapeHtml(stu.name)}"
+                        data-stu-no="${stu.no || '-'}"
+                        data-stu-room="${escapeHtml(roomLabel)}"
+                        onfocus="onScoreInputFocus(this)"
+                        onblur="onScoreInputBlur()"
                         onkeydown="handleScoreKeydown(event, 'cards', ${rowIdx}, ${colIdx})"
-                        onchange="updateScore('${stu.id}', '${col.id}', this.value, this)"
-                        class="w-14 px-1.5 py-1.5 rounded-xl bg-white border border-pink-200 focus:outline-none focus:ring-2 focus:ring-rose-400 text-center text-sm font-bold text-pastel-brown shrink-0"
+                        onchange="updateScore('${escapeHtml(stu.id)}', '${escapeHtml(col.id)}', this.value, this)"
+                        class="w-16 px-2 py-1.5 rounded-xl bg-white border border-pink-200 focus:outline-none focus:ring-2 focus:ring-rose-400 text-center text-sm font-bold text-pastel-brown shrink-0"
                       >
                     </div>
                   `;
@@ -2624,12 +3033,12 @@
               <div class="flex items-center justify-between pt-2 border-t border-pink-100">
                 <div>
                   <span class="text-xs text-gray-400">คะแนนรวม:</span>
-                  <span data-total-for="${stu.id}" class="font-cute font-bold text-lg text-rose-600 ml-1">${total}</span>
+                  <span data-total-for="${escapeHtml(stu.id)}" class="font-cute font-bold text-lg text-rose-600 ml-1">${total}</span>
                   <span class="text-xs text-gray-400">/ ${maxTotal}</span>
                 </div>
                 <div class="flex items-center gap-1.5">
                   <span class="text-xs text-gray-400">เกรด</span>
-                  <span data-grade-for="${stu.id}" class="inline-block min-w-[2.5rem] text-center px-2.5 py-1 rounded-xl border text-xs font-bold ${gradeInfo.badgeClass}">${escapeHtml(gradeInfo.grade)}</span>
+                  <span data-grade-for="${escapeHtml(stu.id)}" class="inline-block min-w-[2.5rem] text-center px-2.5 py-1 rounded-xl border text-xs font-bold ${gradeInfo.badgeClass}">${escapeHtml(gradeInfo.grade)}</span>
                 </div>
               </div>
             </div>
@@ -2650,7 +3059,6 @@
     }
 
     function getCartoonMoodByPercent(percent) {
-      // 1. น้อยกว่า 50: หน้าเศร้า
       if (percent < 50) {
         return {
           title: 'ไม่เป็นไรนะ สู้ๆ นะคนเก่ง! 💙',
@@ -2660,25 +3068,19 @@
           svg: `
             <svg viewBox="0 0 140 140" class="w-32 h-32 mx-auto drop-shadow-md animate-float">
               <circle cx="70" cy="70" r="56" fill="#FFE0B2" stroke="#F59E0B" stroke-width="4"/>
-              <!-- Sad eyebrows -->
               <path d="M40 50 Q48 44 56 48" fill="none" stroke="#5A4248" stroke-width="3.5" stroke-linecap="round"/>
               <path d="M100 50 Q92 44 84 48" fill="none" stroke="#5A4248" stroke-width="3.5" stroke-linecap="round"/>
-              <!-- Eyes -->
               <circle cx="50" cy="63" r="6.5" fill="#5A4248"/>
               <circle cx="48" cy="60.5" r="2.2" fill="#FFFFFF"/>
               <circle cx="90" cy="63" r="6.5" fill="#5A4248"/>
               <circle cx="88" cy="60.5" r="2.2" fill="#FFFFFF"/>
-              <!-- Tear drop -->
               <path d="M42 72 Q38 82 42 86 Q46 82 42 72 Z" fill="#60A5FA"/>
-              <!-- Rosy cheeks -->
               <ellipse cx="36" cy="76" rx="7" ry="4" fill="#FDA4AF" opacity="0.5"/>
               <ellipse cx="104" cy="76" rx="7" ry="4" fill="#FDA4AF" opacity="0.5"/>
-              <!-- Sad mouth -->
               <path d="M52 98 Q70 84 88 98" fill="none" stroke="#5A4248" stroke-width="4" stroke-linecap="round"/>
             </svg>`
         };
       }
-      // 2. 50-59: ยิ้มน้อย
       if (percent < 60) {
         return {
           title: 'ผ่านแล้ว! ยิ้มน้อยๆ ให้ตัวเองหน่อย 😊',
@@ -2688,20 +3090,16 @@
           svg: `
             <svg viewBox="0 0 140 140" class="w-32 h-32 mx-auto drop-shadow-md animate-float">
               <circle cx="70" cy="70" r="56" fill="#FFE4B5" stroke="#F59E0B" stroke-width="4"/>
-              <!-- Eyes -->
               <circle cx="50" cy="60" r="6.5" fill="#5A4248"/>
               <circle cx="48" cy="57.5" r="2.2" fill="#FFFFFF"/>
               <circle cx="90" cy="60" r="6.5" fill="#5A4248"/>
               <circle cx="88" cy="57.5" r="2.2" fill="#FFFFFF"/>
-              <!-- Cheeks -->
               <ellipse cx="36" cy="73" rx="7.5" ry="4.5" fill="#FDA4AF" opacity="0.6"/>
               <ellipse cx="104" cy="73" rx="7.5" ry="4.5" fill="#FDA4AF" opacity="0.6"/>
-              <!-- Small gentle smile -->
               <path d="M58 86 Q70 94 82 86" fill="none" stroke="#5A4248" stroke-width="4" stroke-linecap="round"/>
             </svg>`
         };
       }
-      // 3. 60-69: ยิ้มกว้าง
       if (percent < 70) {
         return {
           title: 'เก่งมาก! ยิ้มกว้างๆ ได้เลย 😄',
@@ -2711,20 +3109,16 @@
           svg: `
             <svg viewBox="0 0 140 140" class="w-32 h-32 mx-auto drop-shadow-md animate-float">
               <circle cx="70" cy="70" r="56" fill="#FFEB99" stroke="#F59E0B" stroke-width="4"/>
-              <!-- Happy eyes -->
               <circle cx="49" cy="58" r="7" fill="#5A4248"/>
               <circle cx="47" cy="55.5" r="2.5" fill="#FFFFFF"/>
               <circle cx="91" cy="58" r="7" fill="#5A4248"/>
               <circle cx="89" cy="55.5" r="2.5" fill="#FFFFFF"/>
-              <!-- Cheeks -->
               <ellipse cx="34" cy="72" rx="8.5" ry="5" fill="#FB7185" opacity="0.5"/>
               <ellipse cx="106" cy="72" rx="8.5" ry="5" fill="#FB7185" opacity="0.5"/>
-              <!-- Wide smile -->
               <path d="M48 80 Q70 102 92 80" fill="none" stroke="#5A4248" stroke-width="4.5" stroke-linecap="round"/>
             </svg>`
         };
       }
-      // 4. 70-79: ยิ้มกว้างกว้าง
       if (percent < 80) {
         return {
           title: 'เยี่ยมมากเลย! ยิ้มกว้างกว้าง 😆✨',
@@ -2734,19 +3128,15 @@
           svg: `
             <svg viewBox="0 0 140 140" class="w-32 h-32 mx-auto drop-shadow-md animate-float">
               <circle cx="70" cy="70" r="56" fill="#FFE57F" stroke="#F59E0B" stroke-width="4"/>
-              <!-- Happy curved eyes -->
               <path d="M39 60 Q49 48 59 60" fill="none" stroke="#5A4248" stroke-width="4.5" stroke-linecap="round"/>
               <path d="M81 60 Q91 48 101 60" fill="none" stroke="#5A4248" stroke-width="4.5" stroke-linecap="round"/>
-              <!-- Rosy cheeks -->
               <ellipse cx="33" cy="73" rx="9" ry="5.5" fill="#FB7185" opacity="0.6"/>
               <ellipse cx="107" cy="73" rx="9" ry="5.5" fill="#FB7185" opacity="0.6"/>
-              <!-- Big open happy smile -->
               <path d="M44 76 Q70 112 96 76 Z" fill="#F43F5E" stroke="#5A4248" stroke-width="3.5" stroke-linejoin="round"/>
               <path d="M55 92 Q70 102 85 92" fill="#FDA4AF"/>
             </svg>`
         };
       }
-      // 5. 80-100: ยิ้มกว้างที่สุด
       return {
         title: 'สุดยอดไปเลย! ยิ้มกว้างที่สุด 🌟👑💖',
         subtitle: 'เก่งมากๆ ครูนุ่นภูมิใจในตัวหนูที่สุดเลยค่ะ!',
@@ -2754,21 +3144,15 @@
         badgeClass: 'bg-rose-100 text-rose-600',
         svg: `
           <svg viewBox="0 0 140 140" class="w-36 h-36 mx-auto drop-shadow-md animate-float">
-            <!-- Sparkles -->
             <path d="M18 26 L21 18 L24 26 L32 29 L24 32 L21 40 L18 32 L10 29 Z" fill="#FBBF24"/>
             <path d="M118 20 L120 14 L122 20 L128 22 L122 24 L120 30 L118 24 L112 22 Z" fill="#F43F5E"/>
             <path d="M122 104 L124 98 L126 104 L132 106 L126 108 L124 114 L122 108 L116 106 Z" fill="#FBBF24"/>
-            <!-- Crown -->
             <path d="M50 22 L56 8 L70 17 L84 8 L90 22 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2.5" stroke-linejoin="round"/>
-            <!-- Face -->
             <circle cx="70" cy="74" r="54" fill="#FFE066" stroke="#F59E0B" stroke-width="4"/>
-            <!-- Super joyful eyes -->
             <path d="M38 62 Q48 48 58 62" fill="none" stroke="#5A4248" stroke-width="4.8" stroke-linecap="round"/>
             <path d="M82 62 Q92 48 102 62" fill="none" stroke="#5A4248" stroke-width="4.8" stroke-linecap="round"/>
-            <!-- Cute glowing cheeks -->
             <ellipse cx="32" cy="76" rx="10" ry="6" fill="#FB7185" opacity="0.7"/>
             <ellipse cx="108" cy="76" rx="10" ry="6" fill="#FB7185" opacity="0.7"/>
-            <!-- Widest happiest smile with sparkle tongue -->
             <path d="M38 76 Q70 122 102 76 Z" fill="#E11D48" stroke="#5A4248" stroke-width="3.5" stroke-linejoin="round"/>
             <path d="M44 77 L96 77 L92 84 L48 84 Z" fill="#FFFFFF"/>
             <ellipse cx="70" cy="99" rx="16" ry="8" fill="#FDA4AF"/>
@@ -2794,7 +3178,6 @@
       const gradeInfo = calculateGradeInfo(total, maxTotal);
       const mood = getCartoonMoodByPercent(gradeInfo.percent);
 
-      // Render Avatar
       const avatarEl = document.getElementById('stu-portal-avatar');
       const removeWrap = document.getElementById('stu-portal-remove-avatar-wrap');
       if (stu.avatar) {
@@ -2805,7 +3188,6 @@
         removeWrap.classList.add('hidden');
       }
 
-      // Render Profile Header
       document.getElementById('stu-portal-code').textContent = stu.studentCode || '-';
       document.getElementById('stu-portal-name').textContent = stu.name || '-';
 
@@ -2827,7 +3209,6 @@
       document.getElementById('stu-portal-room').textContent = stu.room || '-';
       document.getElementById('stu-portal-no').textContent = stu.no || '-';
 
-      // Subject Tabs (if more than 1 subject)
       const tabsEl = document.getElementById('stu-portal-subject-tabs');
       if (entries.length > 1) {
         tabsEl.classList.remove('hidden');
@@ -2841,7 +3222,6 @@
         tabsEl.innerHTML = '';
       }
 
-      // Hero Card with Cartoon Mood
       const heroEl = document.getElementById('stu-portal-hero');
       heroEl.className = `rounded-[2rem] p-6 sm:p-7 cute-shadow border-2 text-center transition-all ${mood.cardClass}`;
       heroEl.innerHTML = `
@@ -2867,7 +3247,6 @@
         </div>
       `;
 
-      // Detailed Score Breakdown
       document.getElementById('stu-portal-subject-name').textContent = cls.name;
       const listEl = document.getElementById('stu-portal-scores-list');
       listEl.innerHTML = cls.columns.map(col => {
@@ -3243,7 +3622,6 @@
           const idxName = findColIdx(['ชื่อ-นามสกุล', 'ชื่อ', 'name']);
           const idxNick = findColIdx(['ชื่อเล่น', 'nickname', 'nick']);
 
-          // แมปช่องคะแนนในไฟล์ CSV เข้ากับช่องคะแนนของวิชาปัจจุบัน
           const scoreColMappings = [];
           cls.columns.forEach(col => {
             const colLower = col.name.toLowerCase();
@@ -3314,6 +3692,7 @@
           }
 
           saveData();
+          renderClassSelector();
           renderAll();
           closeModal('modal-io');
           closeModal('modal-student');
@@ -3393,6 +3772,7 @@
           });
 
           saveData();
+          renderClassSelector();
           renderAll();
           closeModal('modal-io');
           closeModal('modal-student');
